@@ -110,5 +110,70 @@ function previewCursor(f,base){
  return {x:clamp(.5+(v[0]-b[0])*7,0,1),y:clamp(.5+(v[1]-b[1])*10,0,1),valid:false,preview:true};
 }
 
-const api={locate,Fixation,fitScreen,projectScreen,hitCard,calibrateScreen,projectCalibrated,previewCursor};if(typeof module!=='undefined')module.exports=api;else root.CursorGaze=api;
+
+function fitZones(samples,points,mode){
+ const centers=centersOf(samples,mode);
+ const keys=Object.keys(centers);
+ const vec=f=>eyeMode(f,mode).slice(0,4);
+ const scales=[0,1,2,3].map(i=>Math.max(i%2===0?.008:.006,median(Object.entries(samples).flatMap(([k,fs])=>fs.map(f=>Math.abs(vec(f)[i]-centers[k][i]))))*1.4826));
+ const dist=(f,c)=>Math.sqrt(vec(f).reduce((sum,v,i)=>sum+((v-c[i])/scales[i])**2,0)/4);
+ const radii=Object.fromEntries(keys.map(k=>{const ds=samples[k].map(f=>dist(f,centers[k])).sort((a,b)=>a-b);return [k,Math.max(.9,ds[Math.floor((ds.length-1)*.9)]*1.25)];}));
+ return {centers,keys,points,mode,scales,radii};
+}
+function projectZones(m,f){
+ if(!m||!f||!f.every(Number.isFinite))return null;
+ const v=eyeMode(f,m.mode).slice(0,4);
+ const rank=m.keys.map(key=>({key,d:Math.sqrt(v.reduce((s,x,i)=>s+((x-m.centers[key][i])/m.scales[i])**2,0)/4)})).sort((a,b)=>a.d-b.d);
+ const a=rank[0],b=rank[1];
+ const weights=rank.map(r=>1/Math.max(.12,r.d)**3);
+ const sum=weights.reduce((a,b)=>a+b,0);
+ const p={x:rank.reduce((s,r,i)=>s+m.points[r.key].x*weights[i],0)/sum,y:rank.reduce((s,r,i)=>s+m.points[r.key].y*weights[i],0)/sum};
+ const valid=a.d<=m.radii[a.key]&&a.d<=b.d*.78&&b.d-a.d>=.25;
+ return {...p,valid,key:valid?a.key:null,d:a.d};
+}
+function adaptiveCalibration(samples,points,geo){
+ const entries=Object.entries(samples),keys=entries.map(([k])=>k),cards=keys.filter(k=>k!=='rest');
+ if(entries.length<3||entries.some(([k,fs])=>fs.length<12))throw Error('Faltan muestras.');
+ const candidates=[];
+ for(const mode of ['both','left','right'])for(const type of ['screen','zones']){
+  try{
+   const fit=(data)=>type==='zones'?fitZones(data,points,mode):fitScreen({centers:centersOf(data,mode)},points);
+   const project=(m,f)=>type==='zones'?projectZones(m,f):projectScreen(m,eyeMode(f,mode));
+   const predict=(m,f)=>{const p=project(m,f),key=hitCard(p,geo.cards,geo.neutral);return type==='zones'&&key!==p?.key?null:key;};
+   const confusion=Object.fromEntries(keys.map(k=>[k,Object.fromEntries([...keys,'none'].map(j=>[j,0]))]));
+   // Evaluate on contiguous, held-out halves of every target, not adjacent frames.
+   for(let fold=0;fold<2;fold++){
+    const train=Object.fromEntries(entries.map(([k,fs])=>[k,fold?fs.slice(Math.floor(fs.length/2)):fs.slice(0,Math.floor(fs.length/2))]));
+    const test=Object.fromEntries(entries.map(([k,fs])=>[k,fold?fs.slice(0,Math.floor(fs.length/2)):fs.slice(Math.floor(fs.length/2))]));
+    const m=fit(train);
+    for(const [k,fs] of Object.entries(test))for(const f of fs)confusion[k][predict(m,f)||'none']++;
+   }
+   const scores=Object.fromEntries(entries.map(([k,fs])=>[k,confusion[k][k]/fs.length]));
+   const precision=Object.fromEntries(keys.map(k=>{const total=keys.reduce((s,j)=>s+confusion[j][k],0);return [k,total?confusion[k][k]/total:0];}));
+   const enabled=cards.filter(k=>scores[k]>=.70&&precision[k]>=.90);
+   const retry=cards.filter(k=>!enabled.includes(k));
+   // Neutral is a reject class: it need not land on the tiny centre, but must not trigger any card.
+   const restLeak=cards.reduce((s,k)=>s+(confusion.rest?.[k]||0),0)/(samples.rest?.length||1);
+   if(restLeak>.05&&keys.includes('rest'))retry.push('rest');
+   const quality=enabled.reduce((s,k)=>s+scores[k]+precision[k],0);
+   candidates.push({type,mode,model:fit(samples),scores,precision,enabled,retry,restLeak,quality,worst:enabled.length?Math.min(...enabled.map(k=>scores[k])):0});
+  }catch(_){}
+ }
+ if(!candidates.length)throw Error('No hay un modelo estable. Repetí la calibración con el teléfono fijo.');
+ candidates.sort((a,b)=>b.enabled.length-a.enabled.length||a.retry.length-b.retry.length||b.quality-a.quality);
+ return candidates[0];
+}
+function adaptiveProject(cal,f){
+ if(!cal||!f)return null;
+ const p=cal.type==='zones'?projectZones(cal.model,f):projectScreen(cal.model,eyeMode(f,cal.mode));
+ return p;
+}
+function adaptiveHit(cal,p,geo){
+ if(!cal||!p?.valid)return null;
+ const key=hitCard(p,geo.cards,geo.neutral);
+ if(cal.type==='zones'&&key!==p.key)return null;
+ return key==='rest'||cal.enabled.includes(key)?key:null;
+}
+
+const api={locate,Fixation,fitScreen,projectScreen,hitCard,calibrateScreen,projectCalibrated,previewCursor,adaptiveCalibration,adaptiveProject,adaptiveHit};if(typeof module!=='undefined')module.exports=api;else root.CursorGaze=api;
 })(globalThis);
