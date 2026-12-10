@@ -47,6 +47,7 @@ jobs:
         run: |
           python3 actualizar_mivoz_02.py proyecto
           python3 actualizar_mivoz_03.py proyecto "$MIVOZ_VERSION" "$MIVOZ_VERSION_CODE"
+          python3 actualizar_mivoz_04.py proyecto
           node --check proyecto/android/app/src/main/assets/www/app.js
       - name: Integrar modelo ocular y motor de visión sin conexión
         run: |
@@ -67,13 +68,13 @@ jobs:
           voice=$(command -v espeak-ng || command -v espeak)
           dir=proyecto/android/app/src/main/assets/www/voice
           mkdir -p "$dir"
-          "$voice" -v es -s 140 -w "$dir/yes.wav" "Sí"
-          "$voice" -v es -s 140 -w "$dir/no.wav" "No"
-          "$voice" -v es -s 140 -w "$dir/water.wav" "Quiero agua"
-          "$voice" -v es -s 140 -w "$dir/hug.wav" "Quiero un abrazo"
-          "$voice" -v es -s 140 -w "$dir/play.wav" "Quiero jugar"
-          "$voice" -v es -s 140 -w "$dir/resting.wav" "Quiero descansar"
-          "$voice" -v es -s 140 -w "$dir/test.wav" "Hola, soy Mi Voz"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/yes.wav" "Sí"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/no.wav" "No"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/water.wav" "Quiero agua"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/hug.wav" "Quiero un abrazo"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/play.wav" "Quiero jugar"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/resting.wav" "Quiero descansar"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/test.wav" "Hola, soy Mi Voz"
       - name: Configurar herramientas del SDK Android
         uses: android-actions/setup-android@v3
         with:
