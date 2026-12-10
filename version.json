@@ -1,5 +1,5 @@
 {
   "version": "0.4",
   "versionCode": 4,
-  "notes": "Interfaz tecnológica oscura, activación ocular tras calibración, diagnóstico de fijación, confirmación visual y voz femenina aguda experimental. Actualizaciones desde Ajustes."
+  "notes": "Interfaz tecnológica oscura, activación ocular tras calibración, diagnóstico de fijación, confirmación visual y voz femenina aguda experimental. Actualizaciones desde Ajustes. Corrección del reinicio de fijación ante pérdida de señal; pruebas de regresión."
 }
