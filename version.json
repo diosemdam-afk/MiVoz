@@ -1,5 +1,5 @@
 {
-  "version": "0.3",
-  "versionCode": 3,
-  "notes": "Mi Voz 0.3: acceso a nuevas versiones desde Ajustes, publicación directa del APK y preferencias locales."
+  "version": "0.4",
+  "versionCode": 4,
+  "notes": "Interfaz tecnológica oscura, activación ocular tras calibración, diagnóstico de fijación, confirmación visual y voz femenina aguda experimental. Actualizaciones desde Ajustes."
 }
