@@ -1,5 +1,5 @@
 {
-  "version": "0.4",
-  "versionCode": 4,
-  "notes": "Interfaz tecnológica oscura, activación ocular tras calibración, diagnóstico de fijación, confirmación visual y voz femenina aguda experimental. Actualizaciones desde Ajustes. Corrección del reinicio de fijación ante pérdida de señal; pruebas de regresión."
+  "version": "0.5",
+  "versionCode": 5,
+  "notes": "Diagnóstico MediaPipe con puntos oculares, FPS y señal; cursor continuo calibrado, fijación y rearme al mirar otra opción; voz neuronal femenina rioplatense incorporada, opción de voz Android."
 }
