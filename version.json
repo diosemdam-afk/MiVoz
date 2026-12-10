@@ -1,5 +1,5 @@
 {
-  "version": "0.14",
-  "versionCode": 14,
-  "notes": "60 mensajes en 15 categorías, selector táctil de páginas, ayuda rápida y navegación ocular opcional por cierre bilateral intencional y reapertura. Reutiliza calibración Eye Lab entre páginas y exige volver a PAUSA antes de seleccionar. Audios locales Piper para todos los mensajes; modo experimental supervisado."
+  "version": "0.15",
+  "versionCode": 15,
+  "notes": "Corrección de calibración y cursor: calibración directa de nueve puntos sobre tablero, persistencia local de coeficientes y recuperación en modo visual sin activar voz automáticamente. Cambios de página conservan modelo, navegación por parpadeo no bloquea mientras aprende referencia. 76 mensajes en 19 categorías, música, video, aire libre y juegos. Validación real en dispositivo pendiente."
 }
