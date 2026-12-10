@@ -72,5 +72,43 @@ function hitCard(pos,rects,neutral){
  return null;
 }
 
-const api={locate,Fixation,fitScreen,projectScreen,hitCard};if(typeof module!=='undefined')module.exports=api;else root.CursorGaze=api;
+
+function eyeMode(f,mode){
+ if(mode==='left')return [f[0],f[1],f[0],f[1],f[4],f[5]];
+ if(mode==='right')return [f[2],f[3],f[2],f[3],f[4],f[5]];
+ return f;
+}
+function median(a){const s=[...a].sort((a,b)=>a-b),i=Math.floor(s.length/2);return s.length%2?s[i]:(s[i-1]+s[i])/2;}
+function centersOf(samples,mode){return Object.fromEntries(Object.entries(samples).map(([k,fs])=>[k,Array.from({length:6},(_,i)=>median(fs.map(f=>eyeMode(f,mode)[i]))) ]));}
+function calibrateScreen(samples,points,geo){
+ const entries=Object.entries(samples);
+ if(entries.length<3||entries.some(([k,fs])=>fs.length<12))throw Error('Faltan muestras de los objetivos.');
+ const failures=[],candidates=[];
+ for(const mode of ['both','left','right']){
+  try{
+   const train=Object.fromEntries(entries.map(([k,fs])=>[k,fs.filter((_,i)=>i%2===0)]));
+   const test=Object.fromEntries(entries.map(([k,fs])=>[k,fs.filter((_,i)=>i%2===1)]));
+   const centers=centersOf(train,mode),vectors=Object.values(centers).map(eyeVector);
+   const span=[0,1].map(i=>Math.max(...vectors.map(v=>v[i]))-Math.min(...vectors.map(v=>v[i])));
+   if(span[0]<.018||(entries.length>3&&span[1]<.012))throw Error('movimiento ocular insuficiente en '+(span[0]<.018?'X':'Y')+' (ΔX '+span[0].toFixed(3)+', ΔY '+span[1].toFixed(3)+')');
+   const screen=fitScreen({centers},points);
+   const scores=Object.fromEntries(Object.entries(test).map(([k,fs])=>[k,fs.filter(f=>hitCard(projectScreen(screen,eyeMode(f,mode)),geo.cards,geo.neutral)===k).length/fs.length]));
+   const worst=Math.min(...Object.values(scores)),avg=Object.values(scores).reduce((a,b)=>a+b,0)/entries.length;
+   if(worst<.7)throw Error(Object.entries(scores).map(([k,v])=>k+' '+Math.round(v*100)+'%').join(', '));
+   const full=fitScreen({centers:centersOf(samples,mode)},points);
+   candidates.push({screen:full,mode,scores,worst,avg,span});
+  }catch(e){failures.push(mode+': '+e.message);}
+ }
+ if(!candidates.length)throw Error('No se pudo validar la mirada. '+failures.join(' | '));
+ candidates.sort((a,b)=>b.worst-a.worst||b.avg-a.avg);
+ return candidates[0];
+}
+function projectCalibrated(cal,f){return cal&&f?projectScreen(cal.screen,eyeMode(f,cal.mode)):null;}
+function previewCursor(f,base){
+ if(!f||!base||!f.every(Number.isFinite))return null;
+ const v=eyeVector(f),b=eyeVector(base);
+ return {x:clamp(.5+(v[0]-b[0])*7,0,1),y:clamp(.5+(v[1]-b[1])*10,0,1),valid:false,preview:true};
+}
+
+const api={locate,Fixation,fitScreen,projectScreen,hitCard,calibrateScreen,projectCalibrated,previewCursor};if(typeof module!=='undefined')module.exports=api;else root.CursorGaze=api;
 })(globalThis);
