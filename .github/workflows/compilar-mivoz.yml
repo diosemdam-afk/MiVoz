@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'MiVoz-0.1-proyecto-Android.zip'
+      - 'MiVoz-0.1-proyecto-Android*.zip'
       - '.github/workflows/compilar-mivoz.yml'
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Preparar proyecto
-        run: unzip -q MiVoz-0.1-proyecto-Android.zip -d proyecto
+        run: unzip -q 'MiVoz-0.1-proyecto-Android(2).zip' -d proyecto
       - name: Instalar SDK Android
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Probar motor de selección
