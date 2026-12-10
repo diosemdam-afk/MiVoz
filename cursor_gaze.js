@@ -150,7 +150,7 @@ function adaptiveCalibration(samples,points,geo){
    }
    const scores=Object.fromEntries(entries.map(([k,fs])=>[k,confusion[k][k]/fs.length]));
    const precision=Object.fromEntries(keys.map(k=>{const total=keys.reduce((s,j)=>s+confusion[j][k],0);return [k,total?confusion[k][k]/total:0];}));
-   const enabled=cards.filter(k=>scores[k]>=.70&&precision[k]>=.90);
+   const enabled=cards.filter(k=>scores[k]>=.70&&precision[k]>=.90&&(confusion.rest?.[k]||0)/(samples.rest?.length||1)<=.05);
    const retry=cards.filter(k=>!enabled.includes(k));
    // Neutral is a reject class: it need not land on the tiny centre, but must not trigger any card.
    const restLeak=cards.reduce((s,k)=>s+(confusion.rest?.[k]||0),0)/(samples.rest?.length||1);
