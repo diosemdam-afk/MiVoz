@@ -1,5 +1,5 @@
 {
-  "version": "0.9",
-  "versionCode": 9,
-  "notes": "Eye Tracking Lab independiente y sin voz: calibración de nueve puntos, modelos de iris y posición relativa de cabeza, cursor continuo y validación independiente de cinco puntos con error en píxeles CSS. No modifica la selección de tarjetas."
+  "version": "0.10",
+  "versionCode": 10,
+  "notes": "Eye Lab utiliza únicamente señales relativas de iris para estimar mirada, advierte cambios de posición de cabeza y transfiere la calibración al tablero mediante Probar tarjetas. Fijación sobre tarjeta reproduce el mensaje experimental con bloqueo de repeticiones."
 }
