@@ -48,7 +48,9 @@ jobs:
           python3 actualizar_mivoz_02.py proyecto
           python3 actualizar_mivoz_03.py proyecto "$MIVOZ_VERSION" "$MIVOZ_VERSION_CODE"
           python3 actualizar_mivoz_04.py proyecto
+          python3 actualizar_mivoz_05.py proyecto
           node --check proyecto/android/app/src/main/assets/www/app.js
+          node --check proyecto/android/app/src/main/assets/www/cursor_gaze.js
       - name: Integrar modelo ocular y motor de visión sin conexión
         run: |
           assets="$PWD/proyecto/android/app/src/main/assets/www"
@@ -75,6 +77,36 @@ jobs:
           "$voice" -v es+f3 -p 72 -s 145 -w "$dir/play.wav" "Quiero jugar"
           "$voice" -v es+f3 -p 72 -s 145 -w "$dir/resting.wav" "Quiero descansar"
           "$voice" -v es+f3 -p 72 -s 145 -w "$dir/test.wav" "Hola, soy Mi Voz"
+      - name: Generar voz neural rioplatense sin conexión
+        run: |
+          set -e
+          dir="$PWD/proyecto/android/app/src/main/assets/www/voice"
+          work="$RUNNER_TEMP/mivoz-neural"
+          mkdir -p "$work/wav"
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/pip" install 'piper-tts==1.4.2'
+          base="https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_AR/daniela/high"
+          curl -fL --retry 3 "$base/es_AR-daniela-high.onnx" -o "$work/voice.onnx"
+          curl -fL --retry 3 "$base/es_AR-daniela-high.onnx.json" -o "$work/voice.onnx.json"
+          curl -fL --retry 3 "$base/MODEL_CARD" -o "$work/MODEL_CARD.txt"
+          "$work/venv/bin/python" - "$work" <<'PY'
+          import sys, wave
+          from pathlib import Path
+          from piper import PiperVoice
+          work=Path(sys.argv[1])
+          voice=PiperVoice.load(str(work/'voice.onnx'))
+          phrases={'yes':'Sí.','no':'No.','water':'Quiero agua.','hug':'Quiero un abrazo.','play':'Quiero jugar.','resting':'Quiero descansar.','test':'Hola, soy Mi Voz.'}
+          for key, phrase in phrases.items():
+              path=work/'wav'/f'{key}.wav'
+              with wave.open(str(path),'wb') as out:
+                  voice.synthesize_wav(phrase,out)
+              with wave.open(str(path),'rb') as audio:
+                  assert audio.getnframes()>audio.getframerate()*.1
+          PY
+          cp "$work/wav/"*.wav "$dir/"
+          cp "$work/MODEL_CARD.txt" "$dir/"
+          printf '%s\n' 'Voz sintética Daniela, Piper (es_AR). Modelo: https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_AR/daniela/high. Dataset OpenSLR 61, CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/. Audio generado para Mi Voz.' > "$dir/ATTRIBUTION.txt"
+          echo "Voz neuronal generada"
       - name: Configurar herramientas del SDK Android
         uses: android-actions/setup-android@v3
         with:
@@ -85,7 +117,7 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
       - name: Probar motor de selección
-        run: node --test proyecto/tests/engine.test.cjs
+        run: node --test proyecto/tests/*.test.cjs
       - name: Compilar APK de producción
         run: gradle -p proyecto/android :app:assembleRelease --no-daemon
       - name: Alinear y firmar con clave permanente
