@@ -1,5 +1,5 @@
 {
-  "version": "0.5",
-  "versionCode": 5,
-  "notes": "Diagnóstico MediaPipe con puntos oculares, FPS y señal; cursor continuo calibrado, fijación y rearme al mirar otra opción; voz neuronal femenina rioplatense incorporada, opción de voz Android."
+  "version": "0.6",
+  "versionCode": 6,
+  "notes": "Proyección calibrada de ambos iris a coordenadas del tablero, detección de la tarjeta real bajo el cursor, fijación con confirmación sonora, diagnóstico de cada etapa y validación de calibración por tarjeta."
 }
