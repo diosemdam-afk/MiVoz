@@ -33,5 +33,44 @@ class Fixation{
   return {progress,fire:null};
  }
 }
-const api={locate,Fixation};if(typeof module!=='undefined')module.exports=api;else root.CursorGaze=api;
+
+// Estimate screen coordinates from both irises, not a discrete nearest-centre decision.
+function eyeVector(f){return [(f[0]+f[2])/2,(f[1]+f[3])/2];}
+function fitScreen(model,points){
+ const rows=Object.entries(model.centers).map(([key,f])=>({key,v:eyeVector(f),p:points[key]}));
+ if(rows.some(r=>!r.p))throw Error('Faltan coordenadas de calibración');
+ const mean=(a)=>a.reduce((s,v)=>s+v,0)/a.length;
+ const u=[0,1].map(i=>mean(rows.map(r=>r.v[i])));
+ const p={x:mean(rows.map(r=>r.p.x)),y:mean(rows.map(r=>r.p.y))};
+ const scale=[0,1].map(i=>Math.max(.001,...rows.map(r=>Math.abs(r.v[i]-u[i]))));
+ const rs=rows.map(r=>({...r,z:r.v.map((v,i)=>(v-u[i])/scale[i])}));
+ let a=0,b=0,c=0;for(const r of rs){a+=r.z[0]**2;b+=r.z[0]*r.z[1];c+=r.z[1]**2;}
+ if(rows.length>3&&(a*c-b*b)<.06)throw Error('La calibración no distingue los dos ejes. Mirá cada tarjeta sin mover el teléfono.');
+ // Small ridge handles a one-dimensional two-card board.
+ a+=.012;c+=.012;const det=a*c-b*b;
+ const weights=axis=>{let q=0,w=0;for(const r of rs){q+=r.z[0]*(r.p[axis]-p[axis]);w+=r.z[1]*(r.p[axis]-p[axis]);}return [(c*q-b*w)/det,(a*w-b*q)/det];};
+ const screen={u,p,scale,wx:weights('x'),wy:weights('y'),rows:rs,two:rows.length===3};
+ if(screen.two)screen.wy=[0,0];
+ for(const r of rs){const s=projectScreen(screen,model.centers[r.key]);if(Math.hypot(s.x-r.p.x,s.y-r.p.y)>.18)throw Error('Calibración inconsistente en '+r.key);}
+ return screen;
+}
+function projectScreen(screen,f){
+ if(!screen||!f||f.length!==6||!f.every(Number.isFinite))return null;
+ const z=eyeVector(f).map((v,i)=>(v-screen.u[i])/screen.scale[i]);
+ const dot=(w)=>w[0]*z[0]+w[1]*z[1];
+ const x=screen.p.x+dot(screen.wx),y=screen.p.y+dot(screen.wy);
+ const d=Math.min(...screen.rows.map(r=>Math.hypot(z[0]-r.z[0],screen.two?0:z[1]-r.z[1])));
+ // Reject extrapolation outside the calibrated board, not just ambiguous classes.
+ const valid=x>=0&&x<=1&&y>=0&&y<=1&&d<=2.2;
+ return {x,y,d,valid,key:null};
+}
+function hitCard(pos,rects,neutral){
+ if(!pos?.valid||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return null;
+ if(neutral&&Math.hypot((pos.x-neutral.x)/neutral.rx,(pos.y-neutral.y)/neutral.ry)<=1)return 'rest';
+ for(const r of rects){const mx=(r.right-r.left)*.035,my=(r.bottom-r.top)*.035;
+  if(pos.x>=r.left+mx&&pos.x<=r.right-mx&&pos.y>=r.top+my&&pos.y<=r.bottom-my)return r.key;}
+ return null;
+}
+
+const api={locate,Fixation,fitScreen,projectScreen,hitCard};if(typeof module!=='undefined')module.exports=api;else root.CursorGaze=api;
 })(globalThis);
