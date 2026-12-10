@@ -77,5 +77,20 @@ function headReference(rows){
 }
 function headChanged(ref,f){return !ref||!finite(f)||ref.center.some((v,i)=>Math.abs(f[i+4]-v)>ref.tolerance[i]);}
 
-const api={train,predict,error,summarize,finite,toBoard,cardAt,headReference,headChanged};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
+
+function pack(m){
+ const variant=variants.find(v=>v.name===m?.name);
+ if(!variant)throw Error('Modelo ocular desconocido');
+ return {name:variant.name,center:[...m.center],scale:[...m.scale],wx:[...m.wx],wy:[...m.wy]};
+}
+function unpack(data){
+ const variant=variants.find(v=>v.name===data?.name);
+ if(!variant)return null;
+ const n=variant.v([0,0,0,0,0,0]).length;
+ const arr=(a,l)=>Array.isArray(a)&&a.length===l&&a.every(Number.isFinite);
+ if(!arr(data.center,n)||!arr(data.scale,n)||!arr(data.wx,n+1)||!arr(data.wy,n+1)||data.scale.some(x=>x<=0))return null;
+ return {...data,variant};
+}
+
+const api={train,predict,error,summarize,finite,toBoard,cardAt,headReference,headChanged,pack,unpack};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
 })(globalThis);
