@@ -24,7 +24,7 @@ class Session{
   this.resetTrial();
  }
  resetTrial(){
-  this.trial={entry:null,selected:null,wrong:0,repeat:0,n:0,missing:0,unreliable:0,rawErr:[],shownErr:[],pos:[],presentMs:0,lossMs:0,last:null,lastValid:false};this.hold.reset();
+  this.trial={entry:null,selected:null,wrong:0,repeat:0,n:0,missing:0,unreliable:0,scoredFrames:0,rawErr:[],shownErr:[],pairedRaw:[],pairedShown:[],pos:[],presentMs:0,lossMs:0,last:null,lastValid:false};this.hold.reset();
  }
  target(t){
   const p=this.targets[this.index];if(!p)return null;
@@ -36,7 +36,7 @@ class Session{
  progress(t){
   if(!this.target(t))return false;
   if(t-this.begin<(this.targets[this.index].kind==='fixed'?3850:3350))return false;
-  const {rawErr,shownErr,pos,last,lastValid,...r}=this.trial;
+  const {rawErr,shownErr,pairedRaw,pairedShown,pos,last,lastValid,...r}=this.trial;
   if(this.mode==='mirada'){
    const tail=last===null?t-this.begin:t-last;
    r.presentMs+=tail;
@@ -44,7 +44,7 @@ class Session{
   }
   const early=pos.filter(p=>p.age<2450),late=pos.filter(p=>p.age>=3050);
   const center=pos.length?mean(pos):null;
-  this.reports.push({...r,rawErr,shownErr,jitter:center?pos.map(p=>this.distance(p,center)):[],drift:early.length&&late.length?this.distance(mean(early),mean(late)):null,
+  this.reports.push({...r,rawErr,shownErr,pairedRaw,pairedShown,jitter:center?pos.map(p=>this.distance(p,center)):[],drift:early.length&&late.length?this.distance(mean(early),mean(late)):null,
    kind:this.targets[this.index].kind});
   this.index++;this.begin=t;this.resetTrial();return true;
  }
@@ -64,8 +64,12 @@ class Session{
   r.last=t;r.lastValid=!!raw;
   const rawError=raw?this.distance(raw,goal):Infinity,filteredError=shown?this.distance(shown,goal):Infinity;
   if(goal.kind==='moving'||age>=1800){
+   r.scoredFrames++;
    if(raw)r.rawErr.push(rawError);
-   if(shown&&result.reliable)r.shownErr.push(filteredError);
+   if(shown&&result.reliable){
+    r.shownErr.push(filteredError);
+    if(raw){r.pairedRaw.push(rawError);r.pairedShown.push(filteredError);}
+   }
    if(goal.kind==='fixed'&&shown&&result.reliable&&isGaze)r.pos.push({...shown,age});
   }
   if(goal.kind==='fixed'){
@@ -92,8 +96,13 @@ class Session{
   for(const kind of ['fixed','moving']){
    const rr=rows.filter(x=>x.kind===kind),raw=rr.flatMap(x=>x.rawErr),shown=rr.flatMap(x=>x.shownErr);
    const n=sum(rr,'n'),timed=sum(rr,'presentMs');
+   const pairedRaw=rr.flatMap(x=>x.pairedRaw),pairedShown=rr.flatMap(x=>x.pairedShown),scored=sum(rr,'scoredFrames');
    const times=key=>rr.map(x=>x[key]).filter(x=>x!==null);
    out[kind]={trials:rr.length,rawP50CssPx:round(pct(raw,.5)),rawP90CssPx:round(pct(raw,.9)),shownP50CssPx:round(pct(shown,.5)),shownP90CssPx:round(pct(shown,.9)),
+    scoredFrames:scored,rawScoredFrames:raw.length,pairedScoredFrames:pairedRaw.length,
+    pairedCoveragePct:scored?round(100*pairedRaw.length/scored):null,
+    pairedCoverageOfRawPct:raw.length?round(100*pairedRaw.length/raw.length):null,
+    rawPairedP90CssPx:round(pct(pairedRaw,.9)),shownPairedP90CssPx:round(pct(pairedShown,.9)),
     fixRmsCssPx:round(rms(rr.flatMap(x=>x.jitter))),driftP50CssPx:round(pct(times('drift'),.5)),samples:n,
     inputLossPct:this.mode==='mirada'&&n?round(100*sum(rr,'missing')/n):null,gapOrInputLossPct:this.mode==='mirada'&&timed?round(100*sum(rr,'lossMs')/timed):null,
     unreliablePct:this.mode==='mirada'&&n?round(100*sum(rr,'unreliable')/n):null,
@@ -122,12 +131,12 @@ function mount(field,hooks){
  const overlay=el('div');overlay.className='gazeBenchField';overlay.hidden=true;
  const target=el('i'),cursor=el('b'),hint=el('span');hint.className='gazeBenchHint';target.hidden=cursor.hidden=true;exit.className='gazeBenchExit';overlay.append(target,cursor,hint,exit);
  field.append(overlay,panel);document.getElementById('eyeLabValidate').after(open);
- let session=null,active=false,raf=null,seed=0,paired={},lastCfg=null,lastShown=null,geometry=null;
+ let session=null,active=false,raf=null,seed=0,paired={},lastCfg=null,lastShown=null,geometry=null,touchId=null;
  const random=()=>root.crypto?.getRandomValues?root.crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*2**32);
  const place=(e,p)=>{e.hidden=!p;if(p){e.style.left=(p.x*100)+'%';e.style.top=(p.y*100)+'%';}};
  function cancel(message){
   if(raf!==null)cancelAnimationFrame(raf);
-  raf=null;session=null;lastShown=null;overlay.hidden=true;target.hidden=cursor.hidden=true;start.disabled=false;mode.disabled=false;
+  raf=null;session=null;lastShown=null;touchId=null;overlay.hidden=true;target.hidden=cursor.hidden=true;start.disabled=false;mode.disabled=false;
   if(message)status.textContent=message;
   panel.hidden=!active;
  }
@@ -149,7 +158,10 @@ function mount(field,hooks){
   if(!p){finish();return;}
   place(target,p);target.className=p.kind;
   if(lastShown&&t-lastShown.t>500){lastShown=null;place(cursor,null);}
-  const prompt=p.kind==='moving'?'Seguí el punto sin pulsar.':mode.value==='mirada'?'Mirá el punto.': 'Tocá o hacé clic en el punto.';
+  const prompt=p.kind==='moving'?
+    session.mode==='tacto'?'Apoyá el dedo y arrastralo siguiendo el punto.':
+    session.mode==='mouse'?'Seguí el punto sin hacer clic.':'Seguí el punto con la mirada.':
+    session.mode==='mirada'?'Mirá el punto.':session.mode==='tacto'?'Tocá el punto.':'Hacé clic en el punto.';
   const label=(session.index+1)+'/8 · '+prompt;
   if(hint.textContent!==label)hint.textContent=label;
   raf=requestAnimationFrame(tick);
@@ -181,20 +193,29 @@ function mount(field,hooks){
   start.disabled=mode.disabled=true;output.hidden=true;raf=requestAnimationFrame(tick);
  };
  copy.onclick=()=>{
-  output.value=JSON.stringify({schema:1,source:'real-device',reports:Object.values(paired)},null,2);
+  output.value=JSON.stringify({schema:2,source:'real-device',reports:Object.values(paired)},null,2);
   output.hidden=false;output.focus();output.select();
  };
  const pointer=(e,press)=>{
   if(!session||session.mode==='mirada'||(session.mode==='tacto'?e.pointerType!=='touch':e.pointerType!=='mouse')||e.isPrimary===false)return;
-  if(press){e.preventDefault();if(e.button!==0)return;overlay.setPointerCapture?.(e.pointerId);}
-  if(session.mode==='tacto'&&!press&&e.buttons===0)return;
   if(e.target===exit)return;
+  if(press&&e.button!==0)return;
+  if(session.mode==='tacto'){
+   if(press){
+    if(touchId!==null&&touchId!==e.pointerId)return;
+    touchId=e.pointerId;e.preventDefault();overlay.setPointerCapture?.(e.pointerId);
+   }else if(touchId===null||touchId!==e.pointerId)return;
+  }else if(press)e.preventDefault();
   const b=overlay.getBoundingClientRect();
   const t=performance.now(),p={x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height};
   place(cursor,session.observe(p,t,press));
  };
  overlay.addEventListener('pointerdown',e=>pointer(e,true));overlay.addEventListener('pointermove',e=>pointer(e,false));
- for(const evt of ['pointerleave','pointercancel','pointerup'])overlay.addEventListener(evt,()=>{if(session?.mode!=='mirada')place(cursor,null);});
+ for(const evt of ['pointerup','pointercancel','pointerleave','lostpointercapture'])overlay.addEventListener(evt,e=>{
+  if(session?.mode==='tacto'&&touchId!==null&&e.pointerId===touchId){
+   touchId=null;place(cursor,null);
+  }else if(session?.mode==='mouse'&&evt==='pointerleave')place(cursor,null);
+ });
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&session)cancel('Prueba pausada. Iniciá de nuevo cuando estés listo.');});
  return {
   setEnabled:on=>{open.disabled=!on;},

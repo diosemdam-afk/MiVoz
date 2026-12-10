@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {Session,makeTargets}=require('./device_gaze_benchmark');
+const {Session,makeTargets,mount}=require('./device_gaze_benchmark');
 const {Cursor,Dwell}=require('../gaze_stability');
 const {train,predict,toBoard,cardAt,headChanged,headReference}=require('../eye_lab_engine.js');
 const {execFileSync}=require('node:child_process');
@@ -73,3 +73,78 @@ if(process.env.GAZE_BASE_REF){
  }
 }
 console.log('OK: matched targets; transfer and head veto; entry/activation; loss, false/duplicate activation, and trajectory metrics.');
+
+(function pairedCoverage(){
+ const unreliable={
+  step(p,t){return {point:p,show:t%2===0,reliable:t%2===0,ready:false};}
+ };
+ const s=new Session({...params,Cursor:unreliable,mode:'mirada'});
+ const goal=s.target(0);
+ for(let t=1800;t<1900;t++)s.observe(t%2?{x:.01,y:.01}:goal,t);
+ s.progress(3850);
+ const r=s.report().fixed;
+ assert(r.rawP90CssPx>0);
+ assert.equal(r.shownP90CssPx,0);
+ assert.equal(r.rawPairedP90CssPx,r.shownPairedP90CssPx);
+ assert.equal(r.pairedCoveragePct,50);
+ assert.equal(r.pairedScoredFrames,50);
+ assert.equal(r.scoredFrames,100);
+})();
+(function mountedPointerEvents(){
+ let time=0,callback=null;
+ class El{
+  constructor(){this.children=[];this.style={};this.listeners={};this.value='';}
+  append(...k){this.children.push(...k);}
+  after(el){this.next=el;}
+  setAttribute(){}
+  addEventListener(e,fn){this.listeners[e]=fn;}
+  getBoundingClientRect(){return {left:10,top:20,width:400,height:600};}
+  setPointerCapture(id){this.captured=id;}
+  focus(){}
+  select(){}
+ }
+ const startAfter=new El(),field=new El();
+ global.document={createElement:()=>new El(),getElementById:()=>startAfter,addEventListener(){},hidden:false};
+ Object.defineProperty(global,'performance',{configurable:true,value:{now:()=>time}});
+ global.requestAnimationFrame=next=>(callback=next,1);
+ global.cancelAnimationFrame=()=>{callback=null;};
+ global.GazeStability={Cursor,Dwell};
+ const mounted=mount(field,{allowed:()=>true,config:()=>({profile:'balanced',dwell:1000})});
+ mounted.setEnabled(true);startAfter.next.onclick();
+ const [overlay,panel]=field.children;
+ const [target,,hint]=overlay.children;
+ const [controls,,exportButton,output]=panel.children;
+ const [mode,start]=controls.children;
+ const frame=(dt)=>{time+=dt;callback?.(time);};
+ const evt=(name,id=9,buttons=1)=>overlay.listeners[name]({
+  target:overlay,pointerType:'touch',isPrimary:true,pointerId:id,button:0,buttons,preventDefault(){},
+  clientX:10+4*parseFloat(target.style.left),clientY:20+6*parseFloat(target.style.top)
+ });
+ mode.value='tacto';start.onclick();frame(0);
+ for(let i=0;i<6;i++){
+  assert(hint.textContent.includes('Tocá el punto'));
+  evt('pointerdown');evt('pointerup',9,0);frame(3850);
+ }
+ assert(hint.textContent.includes('arrastralo'));
+ evt('pointermove',9,0); // no contact
+ evt('pointerdown');assert.equal(overlay.captured,9);
+ frame(100);evt('pointermove');
+ evt('pointermove',10); // different pointer
+ evt('pointercancel',9,0);
+ frame(100);evt('pointermove',9,0); // canceled, no samples
+ evt('pointerdown');frame(100);evt('pointermove');
+ evt('lostpointercapture',9,0);
+ frame(3050);
+ evt('pointermove',9,0);
+ frame(3350);
+ exportButton.onclick();
+ const out=JSON.parse(output.value);
+ assert.equal(out.schema,2);
+ const r=out.reports[0];
+ assert.equal(r.fixed.hits,6);
+ assert.equal(r.moving.samples,4);
+ assert.equal(r.moving.shownP90CssPx,0);
+ assert.equal(r.moving.hits,null);
+ assert.equal(r.moving.wrongActivations,null);
+})();
+console.log('OK: paired coverage and actual mounted touch handlers.');
