@@ -100,14 +100,15 @@ $('recenter').onclick=()=>{if(!cal&&!screenModel){previewBase=null;smoothed=null
 """
 p.write_text(s)
 h=w/'index.html';s=h.read_text()
-rep('<div id="visionStats">MediaPipe: sin iniciar</div>','<div id="visionStats">MediaPipe: sin iniciar</div>')
-rep('<button id="diagnose" aria-pressed="false">Diagnóstico</button>','<button id="diagnose" aria-pressed="false">Diagnóstico</button><button id="recenter" hidden>Centro</button>')
+rep('<div id="visionStats">MediaPipe: sin iniciar</div>','<div id="visionStats">MediaPipe: sin iniciar</div><button id="recenter" aria-label="Centrar cursor de prueba">Centrar</button>')
 h.write_text(s)
-# The toolbar remains unchanged; recenter can be invoked by reactivating the camera.
+# Recenter only the uncalibrated cursor, never the active selection.
 with (w/'style.css').open('a') as f:f.write("""
 #gazeCursor.previewCursor{border-color:#ffb65d;box-shadow:0 0 0 3px #061323aa,0 0 14px #ffb65d}
 #status{white-space:normal;overflow:auto;cursor:pointer}
-#visionStats{white-space:pre-line;max-height:148px}
+#visionStats{white-space:pre-line;max-height:148px;overflow:auto;pointer-events:auto}
+#recenter{font-size:.65rem;padding:3px;min-height:32px;pointer-events:auto}
+body.calibrating #recenter{display:none}
 body.calibrating .tile.cal-target{outline:4px solid #54f5d9;outline-offset:-8px;opacity:1}
 body.calibrating #visionLab{pointer-events:none}
 """)
