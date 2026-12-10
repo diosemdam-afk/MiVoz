@@ -5,16 +5,18 @@ p=w/'app.js';s=p.read_text()
 s=s.replace("model=candidate;status(","model=candidate;armed=true;dwell.reset();status(")
 s=s.replace("Calibración inicial lista. Pulsá Mirada para probar con un adulto.","Mirada activa. Fijá la vista en una opción hasta completar el indicador.")
 s=s.replace("if(r.fire){send(r.fire,'Mirada experimental');status('Selección experimental. Mirá PAUSA para volver a seleccionar.');}","if(r.fire){send(r.fire,'Mirada experimental');const tile=board.querySelector('[data-key=\"'+r.fire+'\"]');if(tile){tile.classList.add('confirmed');setTimeout(()=>tile.classList.remove('confirmed'),900);}status('Seleccionado: '+last+'. Mirá PAUSA para repetir.');}else if(t-lastSignalUpdate>350){lastSignalUpdate=t;status(!f?'Sin señal ocular':dwell.locked?'Mirá PAUSA para volver a seleccionar':key?'Mirada: '+(key==='rest'?'PAUSA':list().find(i=>i[0]===key)?.[2])+' · '+Math.round(r.progress*100)+'%':'Ojos detectados; objetivo incierto');}")
-s=s.replace("if(t-lastGood>250&&armed)","if(t-lastGood>650&&armed)")
+s=s.replace("if(t-lastGood>250&&armed)","if(t-lastGood>450&&armed)")
 s=s.replace("candidate.separation<1.4","candidate.separation<1.4")
 s=s.replace("if(cal)return;\n  stop();","if(cal)return;\n  stop();\n  status('Versión instalada: '+document.querySelector('header small').textContent.split('·').pop().trim()+'. Abriendo versiones de GitHub para comparar.');")
 p.write_text(s)
-p=w/'engine.js';s=p.read_text().replace("t-this.last>250","t-this.last>650")
-# Brief uncertain frames do not reset a fixation; no selection is fired on an uncertain frame.
-s=s.replace("if(!key||key==='rest'){this.key=null;return {progress:0,fire:null};}","if(!key){if(this.uncertain===undefined)this.uncertain=t;if(t-this.uncertain>180)this.key=null;else if(this.key)this.start+=Math.max(0,t-(this.previousValid??t));this.previousValid=t;return {progress:0,fire:null};}this.uncertain=undefined;this.previousValid=t;if(key==='rest'){this.key=null;return {progress:0,fire:null};}")
-s=s.replace("this.release=null;}\n step","this.release=null;this.uncertain=undefined;this.previousValid=undefined;}\n step")
-# Preserve conservative rejection; add no forced nearest-target selection.
-p.write_text(s)
+p=w/'engine.js';s=p.read_text()
+# Allow slower camera inference, but reset immediately if the gaze is uncertain.
+assert 't-this.last>250' in s
+p.write_text(s.replace('t-this.last>250','t-this.last>450'))
+test=Path(sys.argv[1])/'tests/engine.test.cjs'
+with test.open('a') as f:f.write("""
+const slow=new G.Dwell();slow.step('yes',0,1000);assert.equal(slow.step('yes',400,1000).progress,.4);assert.equal(slow.step(null,500,1000).progress,0);assert.equal(slow.step('yes',600,1000).progress,0);assert.equal(slow.step('yes',1100,1000).progress,0);console.log('OK: fotogramas lentos, reinicio por señal incierta y corte temporal.');
+""")
 p=w/'style.css'
 with p.open('a') as f:f.write("""
 :root{color-scheme:dark;background:#080e1c;color:#f1f7ff;font-family:system-ui,sans-serif}
