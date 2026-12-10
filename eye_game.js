@@ -8,7 +8,9 @@ const inside=(p,b)=>p.x>=b.x-.035&&p.x<=b.x+b.w+.035&&p.y>=b.y-.025&&p.y<=b.y+b.
 function create(level=1){return {level,index:0,car:{x:.5,y:.5},last:null,hold:0,elapsed:0,validMs:0,errors:[],hits:0,contact:false,done:false,paused:true};}
 function update(s,p,t){
  if(s.done)return s;
- const dt=s.last===null||t<s.last||t-s.last>250?0:t-s.last;
+ const gap=s.last===null||t<s.last||t-s.last>250;
+ if(gap)s.hold=0;
+ const dt=gap||s.paused?0:t-s.last;
  s.last=t;
  const valid=p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
  s.elapsed+=dt;
