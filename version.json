@@ -1,5 +1,5 @@
 {
-  "version": "0.10",
-  "versionCode": 10,
-  "notes": "Eye Lab utiliza únicamente señales relativas de iris para estimar mirada, advierte cambios de posición de cabeza y transfiere la calibración al tablero mediante Probar tarjetas. Fijación sobre tarjeta reproduce el mensaje experimental con bloqueo de repeticiones."
+  "version": "0.11",
+  "versionCode": 11,
+  "notes": "Eye Lab incorpora un autito controlado por la mirada con circuito libre y obstáculos, seis destinos, fijación de 700 ms, pausa por señal inválida y métricas de práctica. Conserva la calibración y no activa mensajes de comunicación."
 }
