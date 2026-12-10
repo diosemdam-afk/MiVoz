@@ -3,17 +3,37 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'MiVoz-0.1-proyecto-Android*.zip'
-      - '.github/workflows/compilar-mivoz.yml'
-      - 'actualizar_mivoz_02.py'
+      - 'version.json'
 permissions:
   contents: read
 jobs:
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar configuración de firma
+        env:
+          MIVOZ_SIGNING_BUNDLE: ${{ secrets.MIVOZ_SIGNING_BUNDLE }}
+        run: |
+          if [ -z "$MIVOZ_SIGNING_BUNDLE" ]; then
+            echo '::error::Falta configurar el secreto MIVOZ_SIGNING_BUNDLE en el repositorio. No se publicará un APK con firma temporal.'
+            exit 1
+          fi
+      - name: Leer versión
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v=json.load(open('version.json'))
+          assert re.fullmatch(r'\d+\.\d+(?:\.\d+)?',v['version'])
+          assert isinstance(v['versionCode'],int) and v['versionCode']>=3
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('MIVOZ_VERSION='+v['version']+'\nMIVOZ_VERSION_CODE='+str(v['versionCode'])+'\n')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,6 +46,7 @@ jobs:
       - name: Aplicar mejoras Mi Voz 0.2
         run: |
           python3 actualizar_mivoz_02.py proyecto
+          python3 actualizar_mivoz_03.py proyecto "$MIVOZ_VERSION" "$MIVOZ_VERSION_CODE"
           node --check proyecto/android/app/src/main/assets/www/app.js
       - name: Integrar modelo ocular y motor de visión sin conexión
         run: |
@@ -64,15 +85,49 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
       - name: Probar motor de selección
         run: node --test proyecto/tests/engine.test.cjs
-      - name: Compilar APK de prueba
-        run: gradle -p proyecto/android :app:assembleDebug --no-daemon
-      - name: Verificar firma
+      - name: Compilar APK de producción
+        run: gradle -p proyecto/android :app:assembleRelease --no-daemon
+      - name: Alinear y firmar con clave permanente
+        env:
+          MIVOZ_SIGNING_BUNDLE: ${{ secrets.MIVOZ_SIGNING_BUNDLE }}
         run: |
           mkdir -p salida
-          cp proyecto/android/app/build/outputs/apk/debug/app-debug.apk salida/MiVoz-0.2.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose salida/MiVoz-0.2.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 4 proyecto/android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/mivoz-aligned.apk"
+          python3 - <<'PY'
+          import base64,json,os,pathlib,subprocess,tempfile
+          b=json.loads(os.environ.pop('MIVOZ_SIGNING_BUNDLE'))
+          env=os.environ.copy()
+          env['MIVOZ_KEY_PASSWORD']=b['password']
+          signer=pathlib.Path(env['ANDROID_HOME'])/'build-tools/35.0.0/apksigner'
+          with tempfile.TemporaryDirectory(dir=env['RUNNER_TEMP']) as d:
+              key=pathlib.Path(d)/'mivoz.p12'
+              key.write_bytes(base64.b64decode(b['keystore'],validate=True))
+              key.chmod(0o600)
+              apk='salida/MiVoz-'+env['MIVOZ_VERSION']+'.apk'
+              subprocess.run([str(signer),'sign','--ks',str(key),'--ks-type','PKCS12','--ks-key-alias','mivoz','--ks-pass','env:MIVOZ_KEY_PASSWORD','--key-pass','env:MIVOZ_KEY_PASSWORD','--out',apk,str(pathlib.Path(env['RUNNER_TEMP'])/'mivoz-aligned.apk')],env=env,check=True)
+          PY
+      - name: Verificar firma e integridad
+        run: |
+          apk="salida/MiVoz-$MIVOZ_VERSION.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
+          cd salida
+          sha256sum "MiVoz-$MIVOZ_VERSION.apk" > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: MiVoz-0.2-APK
-          path: salida/MiVoz-0.2.apk
+          name: MiVoz-${{ env.MIVOZ_VERSION }}-APK
+          path: |
+            salida/*.apk
+            salida/SHA256SUMS.txt
           if-no-files-found: error
+      - name: Publicar actualización en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$MIVOZ_VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::La versión $tag ya está publicada. Incrementá version y versionCode en version.json."
+            exit 1
+          fi
+          python3 -c 'import json; print(json.load(open("version.json"))["notes"])' > "$RUNNER_TEMP/mivoz-notes.md"
+          gh release create "$tag" "salida/MiVoz-$MIVOZ_VERSION.apk" salida/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Mi Voz $MIVOZ_VERSION" --notes-file "$RUNNER_TEMP/mivoz-notes.md" --latest
