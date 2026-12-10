@@ -1,5 +1,5 @@
 {
-  "version": "0.7",
-  "versionCode": 7,
-  "notes": "Cursor naranja de diagnóstico antes de calibrar, calibración automática guiada, validación por tarjeta y por ojo, motivo de rechazo persistente y diagnóstico legible. La voz solo se activa con calibración válida."
+  "version": "0.8",
+  "versionCode": 8,
+  "notes": "Calibración adaptativa por tarjeta y zona neutral, reintento de puntos pendientes, indicador de calidad por tarjeta y activación adulta explícita para pruebas. Se bloquean objetivos ambiguos."
 }
