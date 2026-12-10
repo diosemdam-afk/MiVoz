@@ -1,5 +1,5 @@
 {
-  "version": "0.15",
-  "versionCode": 15,
-  "notes": "Corrección de calibración y cursor: calibración directa de nueve puntos sobre tablero, persistencia local de coeficientes y recuperación en modo visual sin activar voz automáticamente. Cambios de página conservan modelo, navegación por parpadeo no bloquea mientras aprende referencia. 76 mensajes en 19 categorías, música, video, aire libre y juegos. Validación real en dispositivo pendiente."
+  "version": "0.16",
+  "versionCode": 16,
+  "notes": "Entretenimiento adaptado a preferencias de niñas con movilidad reducida: escuchar música y cuentos, ver televisión, títeres, películas, fotos y disfrutar del aire libre. 76 mensajes en 19 categorías. Conserva las correcciones de calibración de 0.15. Sin reproducción multimedia directa."
 }
