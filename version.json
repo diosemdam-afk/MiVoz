@@ -1,5 +1,5 @@
 {
-  "version": "0.11",
-  "versionCode": 11,
-  "notes": "Eye Lab incorpora un autito controlado por la mirada con circuito libre y obstáculos, seis destinos, fijación de 700 ms, pausa por señal inválida y métricas de práctica. Conserva la calibración y no activa mensajes de comunicación."
+  "version": "0.12",
+  "versionCode": 12,
+  "notes": "Estabilidad compartida de cursor en Eye Lab, Eye Drive y tablero transferido desde Eye Lab. Rechazo de saltos aislados, zona muerta, velocidad máxima, perfiles Confort/Equilibrado/Rápido y fijación que pausa breves interrupciones sin contar señal inválida."
 }
