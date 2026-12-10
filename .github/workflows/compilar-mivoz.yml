@@ -1,0 +1,40 @@
+name: Compilar Mi Voz APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'MiVoz-0.1-proyecto-Android.zip'
+      - '.github/workflows/compilar-mivoz.yml'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Preparar proyecto
+        run: unzip -q MiVoz-0.1-proyecto-Android.zip -d proyecto
+      - name: Instalar SDK Android
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Probar motor de selección
+        run: node --test proyecto/tests/engine.test.cjs
+      - name: Compilar APK de prueba
+        run: gradle -p proyecto/android :app:assembleDebug --no-daemon
+      - name: Verificar firma
+        run: |
+          mkdir -p salida
+          cp proyecto/android/app/build/outputs/apk/debug/app-debug.apk salida/MiVoz.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose salida/MiVoz.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiVoz-APK
+          path: salida/MiVoz.apk
+          if-no-files-found: error
