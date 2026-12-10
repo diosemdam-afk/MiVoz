@@ -22,8 +22,15 @@ jobs:
           gradle-version: '8.9'
       - name: Preparar proyecto
         run: unzip -q 'MiVoz-0.1-proyecto-Android(2).zip' -d proyecto
-      - name: Instalar SDK Android
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Configurar herramientas del SDK Android
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+      - name: Verificar SDK Android
+        run: |
+          echo "SDK: $ANDROID_HOME"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
       - name: Probar motor de selección
         run: node --test proyecto/tests/engine.test.cjs
       - name: Compilar APK de prueba
