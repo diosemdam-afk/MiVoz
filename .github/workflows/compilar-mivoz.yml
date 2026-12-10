@@ -58,6 +58,7 @@ jobs:
           python3 actualizar_mivoz_12.py proyecto
           python3 actualizar_mivoz_13.py proyecto
           python3 actualizar_mivoz_14.py proyecto
+          python3 actualizar_mivoz_15.py proyecto
           node --check proyecto/android/app/src/main/assets/www/app.js
           node --check proyecto/android/app/src/main/assets/www/cursor_gaze.js
           node --check proyecto/android/app/src/main/assets/www/eye_lab_engine.js
@@ -113,7 +114,7 @@ jobs:
           voice=PiperVoice.load(str(work/'voice.onnx'))
           phrases=json.loads((work/'phrases.json').read_text())
           phrases['test']='Hola, soy Mi Voz.'
-          assert len(phrases)==61
+          assert len(phrases)==77
           for key, phrase in phrases.items():
               path=work/'wav'/f'{key}.wav'
               with wave.open(str(path),'wb') as out:
