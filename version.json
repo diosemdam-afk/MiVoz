@@ -1,5 +1,5 @@
 {
-  "version": "0.8",
-  "versionCode": 8,
-  "notes": "Calibración adaptativa por tarjeta y zona neutral, reintento de puntos pendientes, indicador de calidad por tarjeta y activación adulta explícita para pruebas. Se bloquean objetivos ambiguos."
+  "version": "0.9",
+  "versionCode": 9,
+  "notes": "Eye Tracking Lab independiente y sin voz: calibración de nueve puntos, modelos de iris y posición relativa de cabeza, cursor continuo y validación independiente de cinco puntos con error en píxeles CSS. No modifica la selección de tarjetas."
 }
