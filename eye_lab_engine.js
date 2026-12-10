@@ -7,8 +7,7 @@ const variants=[
  {name:'Ambos iris',v:f=>f.slice(0,4),ridge:.08},
  {name:'Promedio binocular',v:f=>[(f[0]+f[2])/2,(f[1]+f[3])/2],ridge:.03},
  {name:'Iris A',v:f=>f.slice(0,2),ridge:.03},
- {name:'Iris B',v:f=>f.slice(2,4),ridge:.03},
- {name:'Iris + posición de cabeza',v:f=>f.slice(),ridge:.25}
+ {name:'Iris B',v:f=>f.slice(2,4),ridge:.03}
 ];
 function solve(a,b){
  a=a.map((r,i)=>[...r,b[i]]);const n=b.length;
@@ -39,6 +38,9 @@ function predict(m,f){
 function error(p,q,w,h){return Math.hypot((p.x-q.x)*w,(p.y-q.y)*h);}
 function train(rows,w,h){
  if(rows.length!==9)throw Error('Se requieren nueve puntos');
+ const centers=rows.map(r=>[0,1,2,3].map(i=>med(r.samples.filter(finite).map(f=>f[i]))));
+ const span=i=>Math.max(...centers.map(f=>f[i]))-Math.min(...centers.map(f=>f[i]));
+ if(Math.max(span(0),span(2))<.008||Math.max(span(1),span(3))<.006)throw Error('No se distinguió el movimiento de los iris en ambos ejes. Mantené la cabeza quieta y mirá los puntos.');
  // Select on leave-one-target-out error, then refit on all 9. Independent validation is separate.
  const candidates=variants.map(v=>{
   const errs=rows.map((r,i)=>{const m=fit(rows.filter((_,j)=>j!==i),v);
@@ -54,5 +56,26 @@ function summarize(rows,w,h){
  return {mean:mean(errors),median:med(errors),p90:errors[Math.ceil(errors.length*.9)-1],max:errors[errors.length-1],normalized:mean(errors)/diag*100,
  targets:rows.map(r=>({x:r.p.x,y:r.p.y,median:med(r.predictions.map(p=>error(p,r.p,w,h))),n:r.predictions.length}))};
 }
-const api={train,predict,error,summarize,finite};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
+
+function toBoard(p,source,board){
+ if(!p||![p.x,p.y,source.left,source.top,source.width,source.height,board.left,board.top,board.width,board.height].every(Number.isFinite)||source.width<=0||source.height<=0||board.width<=0||board.height<=0)return null;
+ const x=(source.left+p.x*source.width-board.left)/board.width,y=(source.top+p.y*source.height-board.top)/board.height;
+ return {x,y,valid:p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&x>=0&&x<=1&&y>=0&&y<=1};
+}
+function cardAt(p,rects,neutral){
+ if(!p?.valid)return null;
+ if(neutral&&Math.hypot((p.x-neutral.x)/neutral.rx,(p.y-neutral.y)/neutral.ry)<=1)return 'rest';
+ for(const r of rects){const mx=(r.right-r.left)*.025,my=(r.bottom-r.top)*.025;
+ if(p.x>=r.left+mx&&p.x<=r.right-mx&&p.y>=r.top+my&&p.y<=r.bottom-my)return r.key;}
+ return null;
+}
+function headReference(rows){
+ const f=rows.flatMap(r=>r.samples.filter(finite));
+ const center=[4,5].map(i=>med(f.map(v=>v[i])));
+ const tolerance=center.map((v,i)=>Math.max(.035,4*med(f.map(a=>Math.abs(a[4+i]-v)))));
+ return {center,tolerance};
+}
+function headChanged(ref,f){return !ref||!finite(f)||ref.center.some((v,i)=>Math.abs(f[i+4]-v)>ref.tolerance[i]);}
+
+const api={train,predict,error,summarize,finite,toBoard,cardAt,headReference,headChanged};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
 })(globalThis);
