@@ -57,6 +57,7 @@ jobs:
           python3 actualizar_mivoz_11.py proyecto
           python3 actualizar_mivoz_12.py proyecto
           python3 actualizar_mivoz_13.py proyecto
+          python3 actualizar_mivoz_14.py proyecto
           node --check proyecto/android/app/src/main/assets/www/app.js
           node --check proyecto/android/app/src/main/assets/www/cursor_gaze.js
           node --check proyecto/android/app/src/main/assets/www/eye_lab_engine.js
@@ -64,6 +65,7 @@ jobs:
           node --check proyecto/android/app/src/main/assets/www/eye_game.js
           node --check proyecto/android/app/src/main/assets/www/gaze_stability.js
           node --check proyecto/android/app/src/main/assets/www/neuro_motion.js
+          node --check proyecto/android/app/src/main/assets/www/communication_pages.js
       - name: Integrar modelo ocular y motor de visión sin conexión
         run: |
           assets="$PWD/proyecto/android/app/src/main/assets/www"
@@ -102,13 +104,16 @@ jobs:
           curl -fL --retry 3 "$base/es_AR-daniela-high.onnx" -o "$work/voice.onnx"
           curl -fL --retry 3 "$base/es_AR-daniela-high.onnx.json" -o "$work/voice.onnx.json"
           curl -fL --retry 3 "$base/MODEL_CARD" -o "$work/MODEL_CARD.txt"
+          node -e "process.stdout.write(JSON.stringify(require('./communication_pages.js').phrases))" > "$work/phrases.json"
           "$work/venv/bin/python" - "$work" <<'PY'
-          import sys, wave
+          import sys, wave, json
           from pathlib import Path
           from piper import PiperVoice
           work=Path(sys.argv[1])
           voice=PiperVoice.load(str(work/'voice.onnx'))
-          phrases={'yes':'Sí.','no':'No.','water':'Quiero agua.','hug':'Quiero un abrazo.','play':'Quiero jugar.','resting':'Quiero descansar.','test':'Hola, soy Mi Voz.'}
+          phrases=json.loads((work/'phrases.json').read_text())
+          phrases['test']='Hola, soy Mi Voz.'
+          assert len(phrases)==61
           for key, phrase in phrases.items():
               path=work/'wav'/f'{key}.wav'
               with wave.open(str(path),'wb') as out:
