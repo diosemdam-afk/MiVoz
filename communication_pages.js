@@ -15,6 +15,10 @@ const raw=[
  ['Personas',[['mom','👩','Mamá','Quiero estar con mamá'],['dad','👨','Papá','Quiero estar con papá'],['family','🏠','Familia','Quiero estar con mi familia'],['alone','🌿','Espacio','Quiero un poco de espacio']]],
  ['Emociones',[['happy','😊','Feliz','Estoy feliz'],['sad','😢','Triste','Estoy triste'],['angry','😠','Enojada','Estoy enojada'],['love','❤️','Te quiero','Te quiero mucho']]],
  ['Actividades',[['music','🎵','Música','Quiero escuchar música'],['story','📖','Cuento','Quiero escuchar un cuento'],['outside','🌳','Salir','Quiero salir'],['video','📺','Video','Quiero mirar un video']]],
+ ['Entretenimiento · Música',[['song','🎶','Canción','Quiero escuchar una canción'],['another_song','⏭️','Otra canción','Quiero escuchar otra canción'],['sing','🎤','Cantar','Quiero que cantemos'],['dance','💃','Bailar','Quiero bailar']]],
+ ['Entretenimiento · Video',[['cartoons','📺','Dibujitos','Quiero mirar dibujitos'],['movie','🎬','Película','Quiero mirar una película'],['another_video','⏭️','Otro video','Quiero mirar otro video'],['pause_video','⏸️','Pausar','Quiero pausar el video']]],
+ ['Entretenimiento · Aire libre',[['park','🌳','Parque','Quiero ir al parque'],['walk','🚶','Pasear','Quiero salir a pasear'],['garden','🌷','Jardín','Quiero estar en el jardín'],['animals','🐶','Animales','Quiero ver animales']]],
+ ['Entretenimiento · Juegos',[['toys','🧸','Juguetes','Quiero jugar con mis juguetes'],['paint','🎨','Pintar','Quiero pintar'],['bubbles','🫧','Burbujas','Quiero jugar con burbujas'],['book','📚','Libro','Quiero mirar un libro']]],
  ['Preferencias',[['again','🔁','Otra vez','Quiero hacerlo otra vez'],['different','🔄','Otra cosa','Quiero otra cosa'],['like','👍','Me gusta','Me gusta'],['dislike','👎','No me gusta','No me gusta']]],
  ['Decisiones',[['wait','⏳','Esperá','Necesito más tiempo'],['unknown','❓','No sé','No sé'],['notunderstood','💬','No entendí','No entendí'],['mistake','↩️','Me equivoqué','Me equivoqué, quiero elegir de nuevo']]]
 ];
