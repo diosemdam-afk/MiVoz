@@ -9,9 +9,9 @@ let opened=false,stage='idle',index=0,rows=[],checks=[],model=null,cv=0,smooth=n
 const field=()=>$('eyeLabField').getBoundingClientRect();
 const point=()=> (stage==='train'?trainPoints:testPoints)[index];
 const info=text=>$('eyeLabInfo').textContent=text;
-const reset=()=>{stableCursor.reset();EyeGame.stop();$('eyeGameStart').disabled=true;$('eyeGameLevel').disabled=true;$('eyeGameStart').textContent='Jugar';stage='idle';index=0;rows=[];checks=[];model=null;cv=0;current=[];smooth=null;base=null;report=null;headRef=null;geometry=null;$('eyeLabTarget').hidden=true;$('eyeLabPointer').hidden=true;$('eyeLabMetrics').textContent='Sin calibración';$('eyeLabStart').disabled=false;$('eyeLabValidate').disabled=true;$('eyeLabApply').disabled=true;$('eyeLabReport').hidden=true;};
+const reset=()=>{NeuroMotion.stop();$('neuroMotionStart').disabled=true;$('neuroMotionStart').textContent='NeuroMotion';stableCursor.reset();EyeGame.stop();$('eyeGameStart').disabled=true;$('eyeGameLevel').disabled=true;$('eyeGameStart').textContent='Jugar';stage='idle';index=0;rows=[];checks=[];model=null;cv=0;current=[];smooth=null;base=null;report=null;headRef=null;geometry=null;$('eyeLabTarget').hidden=true;$('eyeLabPointer').hidden=true;$('eyeLabMetrics').textContent='Sin calibración';$('eyeLabStart').disabled=false;$('eyeLabValidate').disabled=true;$('eyeLabApply').disabled=true;$('eyeLabReport').hidden=true;};
 function place(el,p){el.style.left=(p.x*100)+'%';el.style.top=(p.y*100)+'%';el.hidden=false;}
-function setup(next,t){stableCursor.reset();EyeGame.stop();$('eyeGameStart').disabled=true;$('eyeGameLevel').disabled=true;$('eyeGameStart').textContent='Jugar';stage=next;index=0;current=[];begin=t;smooth=null;geometry={w:field().width,h:field().height};$('eyeLabStart').disabled=true;$('eyeLabValidate').disabled=true;$('eyeLabApply').disabled=true;$('eyeLabReport').hidden=true;showTarget();}
+function setup(next,t){NeuroMotion.stop();$('neuroMotionStart').disabled=true;$('neuroMotionStart').textContent='NeuroMotion';stableCursor.reset();EyeGame.stop();$('eyeGameStart').disabled=true;$('eyeGameLevel').disabled=true;$('eyeGameStart').textContent='Jugar';stage=next;index=0;current=[];begin=t;smooth=null;geometry={w:field().width,h:field().height};$('eyeLabStart').disabled=true;$('eyeLabValidate').disabled=true;$('eyeLabApply').disabled=true;$('eyeLabReport').hidden=true;showTarget();}
 function showTarget(){place($('eyeLabTarget'),point());$('eyeLabTarget').classList.remove('capturing');$('eyeLabPointer').hidden=true;info((stage==='train'?'Calibración ':'Validación ')+(index+1)+'/'+(stage==='train'?9:5)+' · Mirá el punto verde.');}
 function nextTarget(t){const p=point();if(current.length<16){current=[];begin=t;info('Señal insuficiente. Repetimos este mismo punto.');return;}
  if(stage==='train'){rows.push({p,samples:current.slice()});if(index===0)headRef=E.headReference(rows);}else checks.push({p,predictions:current.slice()});
@@ -22,13 +22,13 @@ function nextTarget(t){const p=point();if(current.length<16){current=[];begin=t;
   try{const result=E.train(rows,geometry.w,geometry.h);model=result.model;cv=result.cv;headRef=E.headReference(rows);stage='track';smooth=null;stableCursor.reset();
    info('Calibración solo con iris. Mové los ojos sin mover el cuello. Medí precisión o probá las tarjetas.');
    $('eyeLabMetrics').textContent='Modelo: '+model.name+' · Error interno '+cv.toFixed(1)+' px';
-   $('eyeLabValidate').disabled=false;$('eyeLabApply').disabled=false;$('eyeGameStart').disabled=false;$('eyeGameLevel').disabled=false;
+   $('eyeLabValidate').disabled=false;$('eyeLabApply').disabled=false;$('eyeGameStart').disabled=false;$('eyeGameLevel').disabled=false;$('neuroMotionStart').disabled=false;
   }catch(e){stage='idle';info('No se pudo entrenar: '+e.message);}
  }else{
   stage='track';smooth=null;stableCursor.reset();report=E.summarize(checks,geometry.w,geometry.h);
   $('eyeLabMetrics').textContent='Mediana '+report.median.toFixed(1)+' px · P90 '+report.p90.toFixed(1)+' px · Media '+report.mean.toFixed(1)+' px';
   $('eyeLabReport').hidden=false;$('eyeLabReport').textContent='Validación independiente (5 puntos): '+report.targets.map((r,i)=>(i+1)+': '+r.median.toFixed(0)+' px').join(' · ')+' | Error medio: '+report.normalized.toFixed(1)+'% de la diagonal.';
-  info('Prueba terminada. El cursor sigue activo. Pulsá Probar tarjetas para transferir esta calibración al tablero.');$('eyeLabValidate').disabled=false;$('eyeLabApply').disabled=false;$('eyeGameStart').disabled=false;$('eyeGameLevel').disabled=false;
+  info('Prueba terminada. El cursor sigue activo. Pulsá Probar tarjetas para transferir esta calibración al tablero.');$('eyeLabValidate').disabled=false;$('eyeLabApply').disabled=false;$('eyeGameStart').disabled=false;$('eyeGameLevel').disabled=false;$('neuroMotionStart').disabled=false;
  }
  $('eyeLabStart').disabled=false;
 }
@@ -56,18 +56,20 @@ function frame(f,t){
  if(result.show&&result.point){pointer.classList.toggle('uncalibrated',!model||!result.reliable);pointer.classList.toggle('signalHeld',!result.reliable);place(pointer,result.point);}
  else pointer.hidden=true;
  if(EyeGame.isActive())EyeGame.frame(model&&result.reliable?result.point:null,t);
+ if(NeuroMotion.isActive())NeuroMotion.frame(model&&result.reliable&&result.ready?result.point:null);
  if(t-lastUI>200){lastUI=t;$('eyeLabXY').textContent=(result.point?'X '+Math.round(result.point.x*field().width)+' · Y '+Math.round(result.point.y*field().height)+' px':'X — · Y —')+' · '+result.reason+' · saltos filtrados: '+result.rejected;}
 }
 function init(onOpen,onClose,onApply){
- $('eyeStabilityProfile').onchange=()=>{stableCursor.configure($('eyeStabilityProfile').value);$('eyeLabPointer').hidden=true;EyeGame.pause();};
+ $('eyeStabilityProfile').onchange=()=>{stableCursor.configure($('eyeStabilityProfile').value);NeuroMotion.frame(null);$('eyeLabPointer').hidden=true;EyeGame.pause();};
  $('eyeLabOpen').onclick=()=>{opened=true;$('eyeLab').hidden=false;reset();onOpen();info('Apoyá el teléfono a la altura de los ojos. Mantené el cuello quieto, mirá el centro y pulsá Calibrar 9 puntos.');};
  $('eyeLabClose').onclick=()=>{opened=false;reset();$('eyeLab').hidden=true;onClose();};
  $('eyeLabStart').onclick=()=>{reset();setup('train',performance.now());};
- $('eyeGameStart').onclick=()=>{if(!model||stage!=='track')return;if(EyeGame.isActive()){EyeGame.stop();$('eyeGameStart').textContent='Jugar';$('eyeGameLevel').disabled=false;info('Juego finalizado. Calibración conservada.');return;}EyeGame.start(Number($('eyeGameLevel').value));$('eyeGameStart').textContent='Salir del juego';$('eyeGameLevel').disabled=true;info('Conducí con los ojos. Mantené el cuello quieto. La voz permanece desactivada.');};
- $('eyeLabApply').onclick=()=>{if(!model||stage!=='track'||!headRef)return;EyeGame.stop();const r=field();const session={model,headRef,source:{left:r.left,top:r.top,width:r.width,height:r.height},viewport:{w:window.innerWidth,h:window.innerHeight},report,cv,stabilityProfile:stableCursor.profile};opened=false;$('eyeLab').hidden=true;onApply(session);};
+ $('neuroMotionStart').onclick=()=>{if(!model||stage!=='track')return;if(NeuroMotion.isActive()){NeuroMotion.stop();$('neuroMotionStart').textContent='NeuroMotion';info('Simulación finalizada. Calibración conservada.');return;}EyeGame.stop();$('eyeGameStart').textContent='Jugar';$('eyeGameLevel').disabled=false;NeuroMotion.start();$('neuroMotionStart').textContent='Salir de NeuroMotion';info('Simulación visual: mirá a distintos sectores. No mueve dispositivos ni activa la voz.');};
+ $('eyeGameStart').onclick=()=>{if(!model||stage!=='track')return;NeuroMotion.stop();$('neuroMotionStart').textContent='NeuroMotion';if(EyeGame.isActive()){EyeGame.stop();$('eyeGameStart').textContent='Jugar';$('eyeGameLevel').disabled=false;info('Juego finalizado. Calibración conservada.');return;}EyeGame.start(Number($('eyeGameLevel').value));$('eyeGameStart').textContent='Salir del juego';$('eyeGameLevel').disabled=true;info('Conducí con los ojos. Mantené el cuello quieto. La voz permanece desactivada.');};
+ $('eyeLabApply').onclick=()=>{if(!model||stage!=='track'||!headRef)return;NeuroMotion.stop();EyeGame.stop();const r=field();const session={model,headRef,source:{left:r.left,top:r.top,width:r.width,height:r.height},viewport:{w:window.innerWidth,h:window.innerHeight},report,cv,stabilityProfile:stableCursor.profile};opened=false;$('eyeLab').hidden=true;onApply(session);};
  $('eyeLabValidate').onclick=()=>{if(!model)return;checks=[];setup('validate',performance.now());};
  $('eyeLabCenter').onclick=()=>{if(!model){base=null;smooth=null;stableCursor.reset();}};
- setInterval(()=>{if(opened&&performance.now()-lastFrame>900){EyeGame.pause();stableCursor.step(null,performance.now());$('eyeLabPointer').hidden=true;smooth=null;$('eyeLabSignal').textContent='Esperando cámara / señal';if(stage==='train'||stage==='validate'){current=[];begin=performance.now();}}},400);
+ setInterval(()=>{if(opened&&performance.now()-lastFrame>900){NeuroMotion.frame(null);EyeGame.pause();stableCursor.step(null,performance.now());$('eyeLabPointer').hidden=true;smooth=null;$('eyeLabSignal').textContent='Esperando cámara / señal';if(stage==='train'||stage==='validate'){current=[];begin=performance.now();}}},400);
 }
 root.EyeLab={init,frame,isOpen:()=>opened};
 })(globalThis);
