@@ -1,0 +1,13 @@
+#eyeLabField{position:relative}
+#gazeBenchPanel,.gazeBenchField{position:absolute;inset:0;z-index:10;background:#0b1827}
+#gazeBenchPanel[hidden],.gazeBenchField[hidden],.gazeBenchField [hidden],#gazeBenchPanel [hidden]{display:none!important}
+#gazeBenchPanel{padding:12px;overflow:auto;color:#e5f9f7;font-size:.86rem}
+.gazeBenchControls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#gazeBenchPanel textarea{display:block;width:100%;min-height:110px;margin-top:8px}
+.gazeBenchField{touch-action:none}
+.gazeBenchField i,.gazeBenchField b{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.gazeBenchField i{border:2px solid #4affc7;background:#17d1a430;box-sizing:border-box}
+.gazeBenchField i.moving{border-style:dashed}
+.gazeBenchField b{width:10px;height:10px;background:#fff;border:1px solid #0b1827}
+.gazeBenchExit{position:absolute;bottom:3px;right:3px;z-index:1;font-size:.7rem;padding:2px 5px;min-height:20px}
+.gazeBenchHint{position:absolute;top:3px;left:5px;pointer-events:none;color:#d7eae9;font-size:.69rem}
