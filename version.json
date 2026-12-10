@@ -1,5 +1,5 @@
 {
-  "version": "0.12",
-  "versionCode": 12,
-  "notes": "Estabilidad compartida de cursor en Eye Lab, Eye Drive y tablero transferido desde Eye Lab. Rechazo de saltos aislados, zona muerta, velocidad máxima, perfiles Confort/Equilibrado/Rápido y fijación que pausa breves interrupciones sin contar señal inválida."
+  "version": "0.13",
+  "versionCode": 13,
+  "notes": "NeuroMotion: simulación exclusivamente visual de coordinación mirada y cabeza mediante un avatar dentro de Eye Lab. Reutiliza calibración y estabilidad, sin conexión física, control de motores ni emisión de mensajes."
 }
