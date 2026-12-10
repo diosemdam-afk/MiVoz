@@ -19,7 +19,7 @@ const raw=[
  ['Decisiones',[['wait','⏳','Esperá','Necesito más tiempo'],['unknown','❓','No sé','No sé'],['notunderstood','💬','No entendí','No entendí'],['mistake','↩️','Me equivoqué','Me equivoqué, quiero elegir de nuevo']]]
 ];
 const catalog=raw.map(([name,items])=>({name,items:items.map((a,i)=>[...a,colors[i]])}));
-function pages(size){size=Number(size)===2?2:4;return catalog.flatMap(c=>Array.from({length:c.items.length/size},(_,i)=>({name:c.name+(size===2?' '+(i+1)+'/2':''),items:c.items.slice(i*size,(i+1)*size)})));}
+function pages(size){size=Number(size)===2?2:4;const ordered=size===2?[catalog[1],catalog[0],...catalog.slice(2)]:catalog;return ordered.flatMap(c=>Array.from({length:c.items.length/size},(_,i)=>({name:c.name+(size===2?' '+(i+1)+'/2':''),items:c.items.slice(i*size,(i+1)*size)})));}
 const phrases=Object.fromEntries(catalog.flatMap(c=>c.items.map(i=>[i[0],i[3]])));
 function ear(p,w,h){
  if(!p||p.length<388||!w||!h)return null;
@@ -30,7 +30,7 @@ function ear(p,w,h){
 }
 class Blink{
  constructor(){this.reset();}
- reset(){this.samples=[];this.base=null;this.openSince=null;this.closedAt=null;this.last=null;this.cool=-Infinity;this.reopening=null;this.qualified=false;}
+ reset(){this.samples=[];this.base=null;this.openSince=null;this.closedAt=null;this.last=null;this.cool=-Infinity;this.reopening=null;this.qualified=false;this.midSince=null;}
  step(eyes,t,enabled=true){
   if(!enabled||!eyes||eyes.length!==2||!eyes.every(Number.isFinite)||!Number.isFinite(t)){
    this.reset();return {fire:false,block:true,ready:false};
@@ -49,12 +49,14 @@ class Blink{
   const closed=eyes.every((v,i)=>v<this.base[i]*.52);
   const open=eyes.every((v,i)=>v>this.base[i]*.78);
   if(closed){
+   this.midSince=null;
    if(this.closedAt===null){this.qualified=this.openSince!==null&&t-this.openSince>=300&&t>=this.cool;this.closedAt=t;}
    this.openSince=null;this.reopening=null;
    if(t-this.closedAt>1800)this.qualified=false;
    return {fire:false,block:true,ready:true};
   }
-  if(!open){this.qualified=false;this.openSince=null;this.closedAt=null;this.reopening=null;return {fire:false,block:true,ready:true};}
+  if(!open){if(this.midSince===null)this.midSince=t;if(t-this.midSince>200){this.qualified=false;this.openSince=null;this.closedAt=null;this.reopening=null;}return {fire:false,block:true,ready:true};}
+  this.midSince=null;
   if(this.closedAt!==null){
    const elapsed=t-this.closedAt;this.qualified=this.qualified&&elapsed>=700&&elapsed<=1800;
    this.closedAt=null;this.reopening=t;this.openSince=t;
