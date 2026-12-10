@@ -1,5 +1,5 @@
 {
-  "version": "0.6",
-  "versionCode": 6,
-  "notes": "Proyección calibrada de ambos iris a coordenadas del tablero, detección de la tarjeta real bajo el cursor, fijación con confirmación sonora, diagnóstico de cada etapa y validación de calibración por tarjeta."
+  "version": "0.7",
+  "versionCode": 7,
+  "notes": "Cursor naranja de diagnóstico antes de calibrar, calibración automática guiada, validación por tarjeta y por ojo, motivo de rechazo persistente y diagnóstico legible. La voz solo se activa con calibración válida."
 }
