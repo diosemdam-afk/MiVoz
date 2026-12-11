@@ -1,0 +1,13 @@
+services:
+  conversation:
+    build: .
+    env_file: .env
+    ports:
+      - '127.0.0.1:8188:8080'
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 192m
