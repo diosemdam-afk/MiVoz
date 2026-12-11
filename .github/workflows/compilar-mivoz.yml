@@ -60,6 +60,7 @@ jobs:
           python3 actualizar_mivoz_14.py proyecto
           python3 actualizar_mivoz_15.py proyecto
           python3 actualizar_mivoz_17.py proyecto
+          python3 actualizar_mivoz_17_onnx.py proyecto
           node --check proyecto/android/app/src/main/assets/www/app.js
           node --check proyecto/android/app/src/main/assets/www/cursor_gaze.js
           node --check proyecto/android/app/src/main/assets/www/eye_lab_engine.js
@@ -69,6 +70,7 @@ jobs:
           node --check proyecto/android/app/src/main/assets/www/neuro_motion.js
           node --check proyecto/android/app/src/main/assets/www/communication_pages.js
           node --check proyecto/android/app/src/main/assets/www/optical_gaze.js
+          node --check proyecto/android/app/src/main/assets/www/neural_gaze.js
       - name: Integrar modelo ocular y motor de visión sin conexión
         run: |
           assets="$PWD/proyecto/android/app/src/main/assets/www"
@@ -79,6 +81,17 @@ jobs:
           test -s "$assets/vendor/vision_bundle.mjs"
           test -s "$assets/vendor/wasm/vision_wasm_internal.wasm"
           test -s "$assets/vendor/face_landmarker.task"
+      - name: Incorporar ONNX Runtime Web sin pesos de terceros
+        run: |
+          dir="$PWD/proyecto/android/app/src/main/assets/www/vendor/ort"
+          mkdir -p "$dir"
+          npm pack onnxruntime-web@1.20.1 --pack-destination "$RUNNER_TEMP"
+          tgz="$RUNNER_TEMP/onnxruntime-web-1.20.1.tgz"
+          tar -xzf "$tgz" -C "$dir" --strip-components=2 package/dist/ort.wasm.min.js package/dist/ort-wasm-simd-threaded.mjs package/dist/ort-wasm-simd-threaded.wasm
+          tar -xOf "$tgz" package/LICENSE > "$dir/LICENSE"
+          test -s "$dir/ort-wasm-simd-threaded.wasm"
+          test -s "$dir/ort.wasm.min.js"
+          test -s "$dir/LICENSE"
       - name: Integrar voz española local
         run: |
           if ! command -v espeak-ng >/dev/null && ! command -v espeak >/dev/null; then
