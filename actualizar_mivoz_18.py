@@ -64,6 +64,8 @@ function closeConversation(){
 }
 async function naturalSpeak(text){
  const epoch=++conversationSpeechEpoch;
+ if(voiceAudio){voiceAudio.pause();voiceAudio=null;}
+ if(convBlob){URL.revokeObjectURL(convBlob);convBlob=null;}
  try{
   const result=await convRequest('/v1/speech',{text});
   if(epoch!==conversationSpeechEpoch||last!==text||document.hidden)return;
@@ -99,6 +101,8 @@ $('conversationOpen').onclick=()=>{
  $('conversationSettings').scrollIntoView({block:'nearest'});
 };
 $('conversationExit').onclick=()=>{closeConversation();status('Comunicación habitual.');};
+$('closePanel').addEventListener('click',()=>{conversationRequestEpoch++;});
+$('stop').addEventListener('click',()=>{conversationRequestEpoch++;conversationSpeechEpoch++;if(voiceAudio){voiceAudio.pause();voiceAudio=null;}if(convBlob){URL.revokeObjectURL(convBlob);convBlob=null;}if(conversation.list())closeConversation();});
 $('convDictate').onclick=()=>{
  if(!window.NativeVoice?.dictateConversation){$('convInfo').textContent='Escribí la pregunta.';return;}
  armed=false;resetConversationSelection();refresh();
@@ -114,7 +118,7 @@ $('convGenerate').onclick=async()=>{
  armed=false;resetConversationSelection();refresh();
  try{
   const data=await convRequest('/v1/options',{question});
-  if(epoch!==conversationRequestEpoch||document.hidden||!panel.hidden&&$('layout').value!=='4')return;
+  if(epoch!==conversationRequestEpoch||document.hidden||panel.hidden||$('layout').value!=='4')return;
   if(!conversation.begin(question,data))throw Error('Opciones no válidas');
   $('convInput').value='';showPanel(false);redrawConversation();
   $('convInfo').textContent='Opciones listas.';
@@ -125,7 +129,7 @@ $('convGenerate').onclick=async()=>{
 $('quickHelp').addEventListener('click',()=>{conversationSpeechEpoch++;if(conversation.list())closeConversation();});
 $('layout').addEventListener('change',()=>{if(conversation.list())closeConversation();});
 $('clear').addEventListener('click',()=>{conversationSpeechEpoch++;});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){conversationRequestEpoch++;conversationSpeechEpoch++;if(conversation.list())closeConversation();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){conversationRequestEpoch++;conversationSpeechEpoch++;if(voiceAudio){voiceAudio.pause();voiceAudio=null;}if(convBlob){URL.revokeObjectURL(convBlob);convBlob=null;}if(conversation.list())closeConversation();}});
 updateConversationNav();
 """
 p.write_text(s)
