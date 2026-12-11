@@ -39,6 +39,11 @@ rep("if($('blinkPages').checked&&armed&&panel.hidden&&!cal){","if(boardEye.engin
 rep("const geo=cardGeometry(),enabled=armed&&panel.hidden;","const geo=cardGeometry(),enabled=armed&&panel.hidden&&session.engine!=='neural';")
 rep("$('arm').onclick=()=>{if(!model)return;","$('arm').onclick=()=>{if(boardEye?.engine==='neural'){status('ONNX es una prueba visual; la voz ocular está deshabilitada.');return;}if(!model)return;")
 rep("function invalidate(msg){","function invalidate(msg){\n NeuralGaze.cancel();")
+rep("try{setEyeEngine(localStorage.getItem('mivoz.eye-engine.v1'));}catch(e){}","try{const lastEngine=localStorage.getItem('mivoz.eye-engine.v1');setEyeEngine(lastEngine==='neural'?'iris':lastEngine);}catch(e){}")
+rep("calibrationState=saved?'Calibración disponible · pulsá Mirada para habilitar voz.':'Calibración activa en memoria · no se pudo guardar. Pulsá Mirada.';","calibrationState=session.engine==='neural'?'Calibración ONNX disponible · solo cursor, sin voz.':saved?'Calibración disponible · pulsá Mirada para habilitar voz.':'Calibración activa en memoria · no se pudo guardar. Pulsá Mirada.';")
+rep("status('Calibración recuperada. Pulsá Mirada y mirá PAUSA para verificar.');","status(session.engine==='neural'?'Calibración ONNX recuperada · solo cursor.':'Calibración recuperada. Pulsá Mirada y mirá PAUSA para verificar.');")
+rep("+trained.cv.toFixed(1)+' px. Pulsá Mirada.');","+trained.cv.toFixed(1)+' px. '+(session.engine==='neural'?'Solo cursor, sin voz.':'Pulsá Mirada.'));")
+
 s+="""
 $('importGazeModel').onclick=()=>{
  if(!window.NativeVoice?.chooseGazeModel){status('Importación disponible solo en Android.');return;}
