@@ -59,6 +59,7 @@ jobs:
           python3 actualizar_mivoz_13.py proyecto
           python3 actualizar_mivoz_14.py proyecto
           python3 actualizar_mivoz_15.py proyecto
+          python3 actualizar_mivoz_17.py proyecto
           node --check proyecto/android/app/src/main/assets/www/app.js
           node --check proyecto/android/app/src/main/assets/www/cursor_gaze.js
           node --check proyecto/android/app/src/main/assets/www/eye_lab_engine.js
@@ -67,6 +68,7 @@ jobs:
           node --check proyecto/android/app/src/main/assets/www/gaze_stability.js
           node --check proyecto/android/app/src/main/assets/www/neuro_motion.js
           node --check proyecto/android/app/src/main/assets/www/communication_pages.js
+          node --check proyecto/android/app/src/main/assets/www/optical_gaze.js
       - name: Integrar modelo ocular y motor de visión sin conexión
         run: |
           assets="$PWD/proyecto/android/app/src/main/assets/www"
