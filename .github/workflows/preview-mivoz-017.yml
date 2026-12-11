@@ -1,0 +1,138 @@
+name: Mi Voz 0.17 prueba privada
+on:
+  push:
+    branches:
+      - preview/mivoz-0-17
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      MIVOZ_VERSION: '0.17'
+      MIVOZ_VERSION_CODE: '17'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Preparar proyecto
+        run: unzip -q 'MiVoz-0.1-proyecto-Android(2).zip' -d proyecto
+      - name: Aplicar mejoras Mi Voz 0.2
+        run: |
+          python3 actualizar_mivoz_02.py proyecto
+          python3 actualizar_mivoz_03.py proyecto "$MIVOZ_VERSION" "$MIVOZ_VERSION_CODE"
+          python3 actualizar_mivoz_04.py proyecto
+          python3 actualizar_mivoz_05.py proyecto
+          python3 actualizar_mivoz_06.py proyecto
+          python3 actualizar_mivoz_07.py proyecto
+          python3 actualizar_mivoz_08.py proyecto
+          python3 actualizar_mivoz_09.py proyecto
+          python3 actualizar_mivoz_10.py proyecto
+          python3 actualizar_mivoz_11.py proyecto
+          python3 actualizar_mivoz_12.py proyecto
+          python3 actualizar_mivoz_13.py proyecto
+          python3 actualizar_mivoz_14.py proyecto
+          python3 actualizar_mivoz_15.py proyecto
+          python3 actualizar_mivoz_17.py proyecto --preview
+          node --check proyecto/android/app/src/main/assets/www/app.js
+          node --check proyecto/android/app/src/main/assets/www/cursor_gaze.js
+          node --check proyecto/android/app/src/main/assets/www/eye_lab_engine.js
+          node --check proyecto/android/app/src/main/assets/www/eye_lab_ui.js
+          node --check proyecto/android/app/src/main/assets/www/eye_game.js
+          node --check proyecto/android/app/src/main/assets/www/gaze_stability.js
+          node --check proyecto/android/app/src/main/assets/www/neuro_motion.js
+          node --check proyecto/android/app/src/main/assets/www/communication_pages.js
+      - name: Integrar modelo ocular y motor de visión sin conexión
+        run: |
+          assets="$PWD/proyecto/android/app/src/main/assets/www"
+          mkdir -p "$assets/vendor"
+          npm pack @mediapipe/tasks-vision@0.10.14 --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/mediapipe-tasks-vision-0.10.14.tgz" -C "$assets/vendor" --strip-components=1 package/vision_bundle.mjs package/wasm
+          curl --fail --location --retry 3 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' -o "$assets/vendor/face_landmarker.task"
+          test -s "$assets/vendor/vision_bundle.mjs"
+          test -s "$assets/vendor/wasm/vision_wasm_internal.wasm"
+          test -s "$assets/vendor/face_landmarker.task"
+      - name: Integrar voz española local
+        run: |
+          if ! command -v espeak-ng >/dev/null && ! command -v espeak >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y espeak-ng
+          fi
+          voice=$(command -v espeak-ng || command -v espeak)
+          dir=proyecto/android/app/src/main/assets/www/voice
+          mkdir -p "$dir"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/yes.wav" "Sí"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/no.wav" "No"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/water.wav" "Quiero agua"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/hug.wav" "Quiero un abrazo"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/play.wav" "Quiero jugar"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/resting.wav" "Quiero descansar"
+          "$voice" -v es+f3 -p 72 -s 145 -w "$dir/test.wav" "Hola, soy Mi Voz"
+      - name: Generar voz neural rioplatense sin conexión
+        run: |
+          set -e
+          dir="$PWD/proyecto/android/app/src/main/assets/www/voice"
+          work="$RUNNER_TEMP/mivoz-neural"
+          mkdir -p "$work/wav"
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/pip" install 'piper-tts==1.4.2'
+          base="https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_AR/daniela/high"
+          curl -fL --retry 3 "$base/es_AR-daniela-high.onnx" -o "$work/voice.onnx"
+          curl -fL --retry 3 "$base/es_AR-daniela-high.onnx.json" -o "$work/voice.onnx.json"
+          curl -fL --retry 3 "$base/MODEL_CARD" -o "$work/MODEL_CARD.txt"
+          node -e "process.stdout.write(JSON.stringify(require('./communication_pages.js').phrases))" > "$work/phrases.json"
+          "$work/venv/bin/python" - "$work" <<'PY'
+          import sys, wave, json
+          from pathlib import Path
+          from piper import PiperVoice
+          work=Path(sys.argv[1])
+          voice=PiperVoice.load(str(work/'voice.onnx'))
+          phrases=json.loads((work/'phrases.json').read_text())
+          phrases['test']='Hola, soy Mi Voz.'
+          assert len(phrases)==77
+          for key, phrase in phrases.items():
+              path=work/'wav'/f'{key}.wav'
+              with wave.open(str(path),'wb') as out:
+                  voice.synthesize_wav(phrase,out)
+              with wave.open(str(path),'rb') as audio:
+                  assert audio.getnframes()>audio.getframerate()*.1
+          PY
+          cp "$work/wav/"*.wav "$dir/"
+          cp "$work/MODEL_CARD.txt" "$dir/"
+          printf '%s\n' 'Voz sintética Daniela, Piper (es_AR). Modelo: https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_AR/daniela/high. Dataset OpenSLR 61, CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/. Audio generado para Mi Voz.' > "$dir/ATTRIBUTION.txt"
+          echo "Voz neuronal generada"
+      - name: Configurar herramientas del SDK Android
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+      - name: Verificar SDK Android
+        run: |
+          echo "SDK: $ANDROID_HOME"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+      - name: Probar motor de selección
+        run: node --test proyecto/tests/*.test.cjs
+
+      - name: Compilar APK de prueba, sin clave de producción
+        run: |
+          gradle -p proyecto/android :app:assembleDebug --no-daemon
+          apk=proyecto/android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -E "^package: name='ar[.]mivoz[.]app[.]preview17'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          mkdir -p salida
+          cp "$apk" salida/MiVoz-0.17-Prueba.apk
+          (cd salida && sha256sum MiVoz-0.17-Prueba.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiVoz-0.17-Prueba
+          path: salida/
+          if-no-files-found: error
+          retention-days: 14

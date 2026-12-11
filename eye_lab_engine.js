@@ -29,11 +29,66 @@ function fit(rows,variant){
  const weights=key=>solve(a,Array.from({length:n},(_,i)=>z.reduce((s,r,j)=>s+r[i]*data[j].p[key],0)));
  return {name:variant.name,variant,center,scale,wx:weights('x'),wy:weights('y')};
 }
-function predict(m,f){
+
+function predictLinear(m,f){
  if(!m||!finite(f))return null;
  const z=[1,...m.variant.v(f).map((v,i)=>(v-m.center[i])/m.scale[i])];
  const dot=w=>w.reduce((s,v,i)=>s+v*z[i],0);
  return {x:dot(m.wx),y:dot(m.wy)};
+}
+// Invert a piecewise bilinear residual in continuous display coordinates (not snap-to-grid).
+const meshBound=.42, deltaMax=.08;
+const norm=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+function meshGain(xs,ys,nodes){
+ let dx=0,dy=0,max=0;
+ for(let i=0;i<9;i++){
+  const x=i%3,y=i/3|0,p=nodes[i];
+  if(x<2)dx=Math.max(dx,norm(p,nodes[i+1])/(xs[x+1]-xs[x]));
+  if(y<2)dy=Math.max(dy,norm(p,nodes[i+3])/(ys[y+1]-ys[y]));
+  max=Math.max(max,Math.hypot(p.x,p.y));
+ }
+ return Math.min(1,meshBound/Math.hypot(dx,dy),deltaMax/max);
+}
+function meshOK(m){
+ const axis=a=>Array.isArray(a)&&a.length===3&&a.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=1&&(!i||v-a[i-1]>=.15));
+ return !!m&&axis(m.xs)&&axis(m.ys)&&Array.isArray(m.nodes)&&m.nodes.length===9&&
+ m.nodes.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y))&&meshGain(m.xs,m.ys,m.nodes)>=.999999&&
+ Number.isFinite(m.noise)&&m.noise>=.0015&&m.noise<=.011;
+}
+function trainMesh(m,rows){
+ const xs=[...new Set(rows.map(r=>r.p.x))].sort((a,b)=>a-b);
+ const ys=[...new Set(rows.map(r=>r.p.y))].sort((a,b)=>a-b);
+ if(xs.length!==3||ys.length!==3||xs[1]-xs[0]<.15||xs[2]-xs[1]<.15||ys[1]-ys[0]<.15||ys[2]-ys[1]<.15)return null;
+ const nodes=[],noise=[];
+ for(const y of ys)for(const x of xs){
+  const row=rows.filter(r=>r.p.x===x&&r.p.y===y);
+  if(row.length!==1)return null;
+  const samples=row[0].samples.filter(finite).map(f=>predictLinear(m,f));
+  const p={x:med(samples.map(v=>v.x)),y:med(samples.map(v=>v.y))};
+  const residual={x:x-p.x,y:y-p.y};
+  if(!Number.isFinite(residual.x)||!Number.isFinite(residual.y)||Math.hypot(residual.x,residual.y)>.20)return null;
+  nodes.push(residual);
+  noise.push(...samples.map(v=>norm(v,p)));
+ }
+ noise.sort((a,b)=>a-b);
+ const gain=meshGain(xs,ys,nodes);
+ const out={xs,ys,nodes:nodes.map(p=>({x:p.x*gain,y:p.y*gain})),noise:Math.max(.0015,Math.min(.011,noise[Math.ceil(noise.length*.75)-1]))};
+ return meshOK(out)?out:null;
+}
+function predict(m,f){
+ const raw=predictLinear(m,f),mesh=m?.mesh;
+ if(!raw||!mesh)return raw;
+ const {xs,ys,nodes}=mesh;
+ const axis=(q,a)=>{const j=q<a[1]?0:1;return [j,Math.max(0,Math.min(1,(q-a[j])/(a[j+1]-a[j])))];};
+ let p=raw;
+ for(let k=0;k<8;k++){
+  const [x,u]=axis(p.x,xs),[y,v]=axis(p.y,ys),i=y*3+x;
+  const interp=h=>(1-v)*((1-u)*nodes[i][h]+u*nodes[i+1][h])+v*((1-u)*nodes[i+3][h]+u*nodes[i+4][h]);
+  const next={x:raw.x+interp('x'),y:raw.y+interp('y')};
+  if(norm(p,next)<.00002)return next;
+  p=next;
+ }
+ return p;
 }
 function error(p,q,w,h){return Math.hypot((p.x-q.x)*w,(p.y-q.y)*h);}
 function train(rows,w,h){
@@ -47,7 +102,10 @@ function train(rows,w,h){
    return med(r.samples.filter(finite).map(f=>error(predict(m,f),r.p,w,h)));});
   return {model:fit(rows,v),cv:mean(errs)};
  }).sort((a,b)=>a.cv-b.cv);
- return candidates[0];
+ const best=candidates[0];
+ const mesh=trainMesh(best.model,rows);
+ if(mesh)best.model.mesh=mesh;
+ return best;
 }
 function summarize(rows,w,h){
  const errors=rows.flatMap(r=>r.predictions.map(p=>error(p,r.p,w,h))).sort((a,b)=>a-b);
@@ -81,7 +139,7 @@ function headChanged(ref,f){return !ref||!finite(f)||ref.center.some((v,i)=>Math
 function pack(m){
  const variant=variants.find(v=>v.name===m?.name);
  if(!variant)throw Error('Modelo ocular desconocido');
- return {name:variant.name,center:[...m.center],scale:[...m.scale],wx:[...m.wx],wy:[...m.wy]};
+ return {name:variant.name,center:[...m.center],scale:[...m.scale],wx:[...m.wx],wy:[...m.wy],...(meshOK(m.mesh)?{mesh:m.mesh}:{})};
 }
 function unpack(data){
  const variant=variants.find(v=>v.name===data?.name);
@@ -89,8 +147,9 @@ function unpack(data){
  const n=variant.v([0,0,0,0,0,0]).length;
  const arr=(a,l)=>Array.isArray(a)&&a.length===l&&a.every(Number.isFinite);
  if(!arr(data.center,n)||!arr(data.scale,n)||!arr(data.wx,n+1)||!arr(data.wy,n+1)||data.scale.some(x=>x<=0))return null;
- return {...data,variant};
+ const {mesh,...base}=data;
+ return {...base,variant,...(meshOK(mesh)?{mesh}:{})};
 }
 
-const api={train,predict,error,summarize,finite,toBoard,cardAt,headReference,headChanged,pack,unpack};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
+const api={train,predict,predictLinear,error,summarize,finite,toBoard,cardAt,headReference,headChanged,pack,unpack};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
 })(globalThis);

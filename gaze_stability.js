@@ -1,17 +1,18 @@
 (function(root){
 'use strict';
-const profiles={comfort:{dead:.018,jump:.105,cluster:.055,confirm:120,speed:.85,tau:125,ready:.045},balanced:{dead:.012,jump:.12,cluster:.065,confirm:85,speed:1.3,tau:85,ready:.045},fast:{dead:.008,jump:.14,cluster:.075,confirm:65,speed:1.8,tau:55,ready:.04}};
+const profiles={comfort:{dead:.018,jump:.105,cluster:.055,confirm:120,speed:.85,tau:125,ready:.045},balanced:{dead:.012,jump:.12,cluster:.065,confirm:85,speed:1.3,tau:85,ready:.045},fast:{dead:.008,jump:.14,cluster:.075,confirm:65,speed:1.8,tau:55,ready:.04},fine:{dead:.004,jump:.113,cluster:.050,confirm:120,speed:1.30,tau:85,ready:.035}};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1];};
 const center=a=>({x:med(a.map(p=>p.x)),y:med(a.map(p=>p.y))});
 const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
 class Cursor{
- constructor(profile='comfort'){this.configure(profile);}
- configure(profile){this.profile=profiles[profile]?profile:'comfort';this.cfg=profiles[this.profile];this.reset();}
+ constructor(profile='comfort',noise){this.configure(profile,noise);}
+ configure(profile,noise){this.profile=Object.hasOwn(profiles,profile)?profile:'comfort';this.cfg=profiles[this.profile];this.noise=Number.isFinite(noise)?Math.max(.0015,Math.min(.011,noise)):.004;this.reset();}
  reset(){this.pos=null;this.anchor=null;this.history=[];this.pending=[];this.pendingAt=0;this.last=null;this.goodAt=null;this.rejected=0;}
  result(t,reliable,ready,reason){return {point:this.pos?{...this.pos}:null,show:!!this.pos&&this.goodAt!==null&&t-this.goodAt<=500,reliable,ready,reason,rejected:this.rejected};}
  step(p,t){
   const c=this.cfg;
+  if(!Number.isFinite(t))return this.result(this.last??0,false,false,'Tiempo inválido');
   const gap=this.last===null||t<this.last||t-this.last>250;
   const dt=gap?0:Math.min(100,t-this.last);
   this.last=t;
@@ -30,8 +31,10 @@ class Cursor{
   const target=this.anchor;
   if(!this.pos)this.pos={...target};
   const d=dist(target,this.pos);
-  if(d>c.dead&&dt>0){
-   const step=Math.min(d-c.dead*.45,c.speed*dt/1000,d*(1-Math.exp(-dt/c.tau)));
+  const fine=this.profile==='fine',dead=fine?this.noise:c.dead;
+  const tau=fine?32+105/(1+(d/Math.max(.007,dead*2.3))**2):c.tau;
+  if(d>dead&&dt>0){
+   const step=Math.min(d-dead*(fine ? .38 : .45),c.speed*dt/1000,d*(fine?-Math.expm1(-dt/tau):1-Math.exp(-dt/tau)));
    this.pos={x:this.pos.x+(target.x-this.pos.x)*step/d,y:this.pos.y+(target.y-this.pos.y)*step/d};
   }
   const ready=dist(this.pos,target)<=c.ready&&dist(this.pos,p)<=c.ready&&this.history.length>=3;

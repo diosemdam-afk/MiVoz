@@ -2,7 +2,7 @@
 'use strict';
 const E=root.EyeLabEngine;
 const $=id=>document.getElementById(id);
-const stableCursor=new GazeStability.Cursor('comfort');
+const stableCursor=new GazeStability.Cursor('fine');
 const trainPoints=[{x:.5,y:.5},...[.15,.5,.85].flatMap(y=>[.15,.5,.85].filter(x=>x!==.5||y!==.5).map(x=>({x,y})))];
 const testPoints=[{x:.32,y:.28},{x:.72,y:.37},{x:.25,y:.73},{x:.68,y:.76},{x:.52,y:.19}];
 let opened=false,stage='idle',index=0,rows=[],checks=[],model=null,cv=0,smooth=null,base=null,current=[],begin=0,lastFrame=0,geometry=null,lastUI=0,report=null,headRef=null;
@@ -19,7 +19,7 @@ function nextTarget(t){const p=point();if(current.length<16){current=[];begin=t;
  if(index<(stage==='train'?9:5)){showTarget();return;}
  $('eyeLabTarget').hidden=true;
  if(stage==='train'){
-  try{const result=E.train(rows,geometry.w,geometry.h);model=result.model;cv=result.cv;headRef=E.headReference(rows);stage='track';smooth=null;stableCursor.reset();
+  try{const result=E.train(rows,geometry.w,geometry.h);model=result.model;cv=result.cv;headRef=E.headReference(rows);stage='track';smooth=null;stableCursor.configure($('eyeStabilityProfile').value,model.mesh?.noise);
    info('Calibración solo con iris. Mové los ojos sin mover el cuello. Medí precisión o probá las tarjetas.');
    $('eyeLabMetrics').textContent='Modelo: '+model.name+' · Error interno '+cv.toFixed(1)+' px';
    $('eyeLabValidate').disabled=false;$('eyeLabApply').disabled=false;$('eyeGameStart').disabled=false;$('eyeGameLevel').disabled=false;$('neuroMotionStart').disabled=false;
@@ -60,7 +60,7 @@ function frame(f,t){
  if(t-lastUI>200){lastUI=t;$('eyeLabXY').textContent=(result.point?'X '+Math.round(result.point.x*field().width)+' · Y '+Math.round(result.point.y*field().height)+' px':'X — · Y —')+' · '+result.reason+' · saltos filtrados: '+result.rejected;}
 }
 function init(onOpen,onClose,onApply){
- $('eyeStabilityProfile').onchange=()=>{stableCursor.configure($('eyeStabilityProfile').value);NeuroMotion.frame(null);$('eyeLabPointer').hidden=true;EyeGame.pause();};
+ $('eyeStabilityProfile').onchange=()=>{stableCursor.configure($('eyeStabilityProfile').value,model?.mesh?.noise);NeuroMotion.frame(null);$('eyeLabPointer').hidden=true;EyeGame.pause();};
  $('eyeLabOpen').onclick=()=>{opened=true;$('eyeLab').hidden=false;reset();onOpen();info('Apoyá el teléfono a la altura de los ojos. Mantené el cuello quieto, mirá el centro y pulsá Calibrar 9 puntos.');};
  $('eyeLabClose').onclick=()=>{opened=false;reset();$('eyeLab').hidden=true;onClose();};
  $('eyeLabStart').onclick=()=>{reset();setup('train',performance.now());};
