@@ -1,5 +1,5 @@
 {
-  "version": "0.17",
-  "versionCode": 17,
-  "notes": "Tres modos de seguimiento ocular: MediaPipe clásico; óptico experimental con análisis local de pupila y selección entre regresión y red RBF local; MobileGaze ONNX por importación de pesos autorizados, exclusivamente visual. Calibraciones independientes, sin redistribuir pesos externos. Se conservan 76 mensajes y la firma de actualizaciones. Validación con cámara real y con modelo ONNX real pendiente. MGazeNet aún no integrado. Corrección de compilación: licencia y avisos ONNX Runtime 1.20.1 obtenidos del código fuente oficial."
+  "version": "0.18",
+  "versionCode": 18,
+  "notes": "Modo conversación asistida: pregunta escrita o dictada voluntariamente, dos sugerencias contextuales más opciones de rechazo y alternativa, confirmación independiente por mirada o toque, síntesis ElevenLabs mediante servidor HTTPS y voz local de respaldo. Conserva 76 tarjetas locales. Servidor Docker y configuración de API separados, no desplegados; validación de Android y servicios reales pendiente."
 }
