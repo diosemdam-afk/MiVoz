@@ -88,7 +88,11 @@ jobs:
           npm pack onnxruntime-web@1.20.1 --pack-destination "$RUNNER_TEMP"
           tgz="$RUNNER_TEMP/onnxruntime-web-1.20.1.tgz"
           tar -xzf "$tgz" -C "$dir" --strip-components=2 package/dist/ort.wasm.min.js package/dist/ort-wasm-simd-threaded.mjs package/dist/ort-wasm-simd-threaded.wasm
-          tar -xOf "$tgz" package/LICENSE > "$dir/LICENSE"
+          # npm 1.20.1 tarball omits the license; include official notices from the matching source tag.
+          curl -fL --retry 3 --retry-all-errors 'https://raw.githubusercontent.com/microsoft/onnxruntime/v1.20.1/LICENSE' -o "$dir/LICENSE"
+          curl -fL --retry 3 --retry-all-errors 'https://raw.githubusercontent.com/microsoft/onnxruntime/v1.20.1/ThirdPartyNotices.txt' -o "$dir/ThirdPartyNotices.txt"
+          grep -q 'MIT License' "$dir/LICENSE"
+          test -s "$dir/ThirdPartyNotices.txt"
           test -s "$dir/ort-wasm-simd-threaded.wasm"
           test -s "$dir/ort.wasm.min.js"
           test -s "$dir/LICENSE"
