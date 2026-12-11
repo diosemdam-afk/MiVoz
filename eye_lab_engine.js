@@ -29,9 +29,39 @@ function fit(rows,variant){
  const weights=key=>solve(a,Array.from({length:n},(_,i)=>z.reduce((s,r,j)=>s+r[i]*data[j].p[key],0)));
  return {name:variant.name,variant,center,scale,wx:weights('x'),wy:weights('y')};
 }
+
+const rbfVector=(f)=>f.slice(0,4);
+function rbfFeatures(m,f){
+ const z=rbfVector(f).map((v,i)=>(v-m.center[i])/m.scale[i]);
+ return [1,...z,...m.prototypes.map(q=>Math.exp(-q.reduce((s,v,i)=>s+(v-z[i])**2,0)/(2*m.width*m.width)))];
+}
+function fitRbf(rows,width){
+ const points=rows.map(r=>({p:r.p,v:[0,1,2,3].map(i=>med(r.samples.filter(finite).map(f=>f[i])))}));
+ const center=[0,1,2,3].map(i=>mean(points.map(r=>r.v[i])));
+ const scale=center.map((c,i)=>Math.max(.006,Math.sqrt(mean(points.map(r=>(r.v[i]-c)**2)))));
+ const model={name:'Red RBF local',center,scale,width,prototypes:points.map(r=>r.v.map((v,i)=>(v-center[i])/scale[i]))};
+ const z=points.map(r=>rbfFeatures(model,[...r.v,0,0])),n=z[0].length;
+ const a=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>z.reduce((s,r)=>s+r[i]*r[j],0)+(i===j&&i>0?(i<=4?.12:.45):0)));
+ const weights=key=>solve(a,Array.from({length:n},(_,i)=>z.reduce((s,r,j)=>s+r[i]*points[j].p[key],0)));
+ return {...model,wx:weights('x'),wy:weights('y')};
+}
+function trainAdaptive(rows,w,h){
+ const baseline=train(rows,w,h);
+ const candidates=[baseline,...[.65,1.2,2].map(width=>{
+  const errs=rows.map((r,i)=>{
+   const m=fitRbf(rows.filter((_,j)=>j!==i),width);
+   return med(r.samples.filter(finite).map(f=>error(predict(m,f),r.p,w,h)));
+  });
+  return {model:fitRbf(rows,width),cv:mean(errs)};
+ })].sort((a,b)=>a.cv-b.cv);
+ // Prefer the simpler baseline unless improvement is material on held-out targets.
+ const chosen=candidates[0].cv<baseline.cv*.9?candidates[0]:baseline;
+ return {...chosen,baselineCv:baseline.cv,candidates:candidates.map(x=>({name:x.model.name,cv:x.cv}))};
+}
+
 function predict(m,f){
  if(!m||!finite(f))return null;
- const z=[1,...m.variant.v(f).map((v,i)=>(v-m.center[i])/m.scale[i])];
+ const z=m.name==='Red RBF local'?rbfFeatures(m,f):[1,...m.variant.v(f).map((v,i)=>(v-m.center[i])/m.scale[i])];
  const dot=w=>w.reduce((s,v,i)=>s+v*z[i],0);
  return {x:dot(m.wx),y:dot(m.wy)};
 }
@@ -79,11 +109,17 @@ function headChanged(ref,f){return !ref||!finite(f)||ref.center.some((v,i)=>Math
 
 
 function pack(m){
+ if(m?.name==='Red RBF local')return JSON.parse(JSON.stringify(m));
  const variant=variants.find(v=>v.name===m?.name);
  if(!variant)throw Error('Modelo ocular desconocido');
  return {name:variant.name,center:[...m.center],scale:[...m.scale],wx:[...m.wx],wy:[...m.wy]};
 }
 function unpack(data){
+ if(data?.name==='Red RBF local'){
+  const arr=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
+  if(!arr(data.center,4)||!arr(data.scale,4)||data.scale.some(v=>v<=0)||![.65,1.2,2].includes(data.width)||!Array.isArray(data.prototypes)||data.prototypes.length!==9||!data.prototypes.every(a=>arr(a,4))||!arr(data.wx,14)||!arr(data.wy,14))return null;
+  return data;
+ }
  const variant=variants.find(v=>v.name===data?.name);
  if(!variant)return null;
  const n=variant.v([0,0,0,0,0,0]).length;
@@ -92,5 +128,5 @@ function unpack(data){
  return {...data,variant};
 }
 
-const api={train,predict,error,summarize,finite,toBoard,cardAt,headReference,headChanged,pack,unpack};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
+const api={train,trainAdaptive,predict,error,summarize,finite,toBoard,cardAt,headReference,headChanged,pack,unpack};if(typeof module!=='undefined')module.exports=api;else root.EyeLabEngine=api;
 })(globalThis);
