@@ -1,5 +1,5 @@
 {
-  "version": "0.18",
-  "versionCode": 18,
-  "notes": "Modo conversación asistida: pregunta escrita o dictada voluntariamente, dos sugerencias contextuales más opciones de rechazo y alternativa, confirmación independiente por mirada o toque, síntesis ElevenLabs mediante servidor HTTPS y voz local de respaldo. Conserva 76 tarjetas locales. Servidor Docker y configuración de API separados, no desplegados; validación de Android y servicios reales pendiente."
+  "version": "0.19",
+  "versionCode": 19,
+  "notes": "Asistencia visual opcional sin servicios pagos: vista espejo de ambos ojos con marcas de iris, fondo ocular en vivo detrás de tarjetas, aviso de postura respecto de calibración, progreso de fijación. Conserva geometría, selección y voz local. Vista en pausa durante ajustes, calibración y conversación; borra imagen al detener cámara o perder señal reciente. No se graban ni transmiten imágenes. Validación real en Motorola pendiente. Actualización mediante APK firmado."
 }
