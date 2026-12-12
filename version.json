@@ -1,5 +1,5 @@
 {
-  "version": "0.19",
-  "versionCode": 19,
-  "notes": "Asistencia visual opcional sin servicios pagos: vista espejo de ambos ojos con marcas de iris, fondo ocular en vivo detrás de tarjetas, aviso de postura respecto de calibración, progreso de fijación. Conserva geometría, selección y voz local. Vista en pausa durante ajustes, calibración y conversación; borra imagen al detener cámara o perder señal reciente. No se graban ni transmiten imágenes. Validación real en Motorola pendiente. Actualización mediante APK firmado."
+  "version": "0.20",
+  "versionCode": 20,
+  "notes": "Tablero sin puntero: comparación directa de recortes normalizados de ambos ojos y coordenadas de iris con referencias individuales de PAUSA y 2/4 tarjetas. Captura 18 muestras por posición, guarda 10 por clase en el teléfono, rechaza calibraciones ambiguas, exige coincidencia continua 1500 ms y retorno a PAUSA. Ilumina tarjeta incluso en modo prueba sin voz. Calibración fotográfica separada por disposición y geometría. Borrado local, sin envío de imágenes ni API pagas. Cursor disponible únicamente en Eye Lab. Prueba con cámara real pendiente; no es una medición de intención."
 }
