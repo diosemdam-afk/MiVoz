@@ -46,12 +46,14 @@ function clear(text='Sin cámara'){
 function mount(el){
  board=el;
  if(!back){back=document.createElement('canvas');back.id='assistBackground';back.width=480;back.height=160;back.setAttribute('aria-hidden','true');}
- if(back.parentNode!==el)el.prepend(back);
+ if(mode==='background'&&back.parentNode!==el)el.prepend(back);
+ else if(mode!=='background'&&back.parentNode)back.remove();
 }
 function configure(value){
  mode=['off','mini','background'].includes(value)?value:'off';
  document.body.dataset.gazeAssist=mode;
  $('assistStrip').hidden=mode==='off';
+ if(board)mount(board);
  clear(mode==='off'?'Asistencia desactivada':'Activá la cámara');
 }
 function draw(canvas,video,crop,points,reticle){
@@ -84,11 +86,11 @@ function frame(video,points,t,state){
   if(live){erase($('assistEyes'));erase(back);live=false;lastDraw=-Infinity;}
   document.body.classList.remove('assist-live-bg');selection(null,0,false);return;
  }
- if(!state.valid||state.headChanged)selection(null,0,false);
+ if(!state.valid||state.headChanged){selection(null,0,false);document.body.classList.remove('assist-live-bg');}
  if(t-lastDraw<100)return;
  try{
   draw($('assistEyes'),video,crop,points,true);
-  if(mode==='background'&&back&&state.valid){
+  if(mode==='background'&&back&&state.valid&&!state.headChanged){
    draw(back,video,crop,points,false);
    document.body.classList.add('assist-live-bg');
   }else{erase(back);document.body.classList.remove('assist-live-bg');}
