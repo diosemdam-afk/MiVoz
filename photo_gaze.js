@@ -81,7 +81,7 @@ class Hold{
  reset(){this.key=null;this.start=null;this.last=null;this.neutralSince=null;this.ready=false;}
  step(slot,t,enabled){
   if(!enabled){this.reset();return {progress:0,fire:null};}
-  if(this.last===null||t<this.last||t-this.last>180){this.key=null;this.start=null;this.neutralSince=null;}
+  if(this.last===null||t<this.last||t-this.last>180){this.key=null;this.start=null;this.neutralSince=null;this.ready=false;}
   this.last=t;
   if(slot===0){if(this.neutralSince===null)this.neutralSince=t;if(t-this.neutralSince>=300)this.ready=true;}
   else this.neutralSince=null;
