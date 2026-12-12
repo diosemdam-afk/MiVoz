@@ -15,7 +15,7 @@ rep('function process(f,t,p,count){','''function process(f,t,p,count){
  if(!EyeLab.isOpen()){processPhotoFrame(f,t,p);return;}''')
 rep('function startBoardTraining(){','function legacyStartBoardTraining(){')
 rep('function restoreBoardCalibration(){','function legacyRestoreBoardCalibration(){')
-rep('function invalidate(msg){','function invalidate(msg){\\n photoSession=null;if(photoHold)photoHold.reset();')
+rep('function invalidate(msg){','function invalidate(msg){\n photoSession=null;if(photoHold)photoHold.reset();')
 rep('function render(){','function render(){if(photoHold)photoHold.reset();')
 rep('function showPanel(open){','function showPanel(open){if(photoHold)photoHold.reset();')
 rep('function stop(){','function stop(){photoSession=null;if(photoHold)photoHold.reset();')
@@ -24,7 +24,7 @@ rep('function send(key,origin){','function send(key,origin){if(photoHold)photoHo
 rep('headChanged:!!(boardEye&&f&&EyeLabEngine.headChanged(boardEye.headRef,f)),','headChanged:!!(photoSession&&f&&photoHeadMoved(f)),')
 rep("armed:armed&&boardEye?.engine!=='neural'","armed:armed&&!!photoSession")
 # Ensure legacy lab calibration is never advertised as photo calibration.
-rep('installBoardCalibration(session,true);\\n\\n});','status("Eye Lab: para seleccionar tarjetas, calibrá las referencias fotográficas desde el tablero.");\\n\\n});') if 'installBoardCalibration(session,true);\\n\\n});' in s else None
+rep('installBoardCalibration(session,true);\n\n});','status("Eye Lab: para seleccionar tarjetas, calibrá las referencias fotográficas desde el tablero.");\n\n});') if 'installBoardCalibration(session,true);\n\n});' in s else None
 s+="""
 var photoSession=null,photoHold=new PhotoGaze.Hold(),photoStatusAt=0;
 const PHOTO_KEY='mivoz.photo-gaze.v1.';
@@ -49,7 +49,7 @@ function restoreBoardCalibration(){
  }catch(e){return false;}
 }
 function installPhoto(d,save){
- photoSession=d;boardEye=null;screenModel=null;model={photo:true};armed=false;photoHold.reset();dwell.reset();hideCursor();paint(null);
+ showPanel(false);photoSession=d;boardEye=null;screenModel=null;model={photo:true};armed=false;photoHold.reset();dwell.reset();hideCursor();paint(null);
  let saved=true;
  if(save){try{localStorage.setItem(photoKey(),JSON.stringify(d));}catch(e){saved=false;}}
  calibrationState=saved?'Referencias oculares disponibles. Pulsá Mirada y mirá PAUSA.':'Referencias activas, pero no se pudieron guardar.';
@@ -125,7 +125,7 @@ function processPhotoFrame(f,t,p){
  }
 }
 $('calibrate').onclick=startBoardTraining;
-$('boardRestore').onclick=()=>{if(running&&!boardTraining&&!EyeLab.isOpen()&&!restoreBoardCalibration())status('No hay referencias compatibles. Calibrá nuevamente.');};
+$('boardRestore').onclick=()=>{if(running&&!boardTraining&&!EyeLab.isOpen()){showPanel(false);if(!restoreBoardCalibration())status('No hay referencias compatibles. Calibrá nuevamente.');}};
 $('boardForget').onclick=()=>{try{for(const n of [2,4])localStorage.removeItem(PHOTO_KEY+n);}catch(e){}invalidate('Referencias fotográficas eliminadas.');};
 $('arm').onclick=()=>{
  if(boardTraining||EyeLab.isOpen()||!photoSession||!running)return;
