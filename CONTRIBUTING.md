@@ -1,6 +1,6 @@
 # Cómo colaborar
 
-¡Gracias por tu interés en Mi Voz!
+¡Gracias por tu interés en Mi Voz! Soy Emiliano Dioses, creador y desarrollador del proyecto. La iniciativa está destinada a niños y niñas con necesidades de comunicación aumentativa y alternativa, sin distinción diagnóstica.
 
 ## Desarrollo
 1. Consultá las [tareas](https://github.com/diosemdam-afk/MiVoz/issues).
@@ -9,7 +9,7 @@
 4. No modifiques el flujo de firma ni accedas a secretos. La revisión y publicación de APK queda a cargo del mantenedor.
 
 ## Accesibilidad y evaluación
-Buscamos colaboración de profesionales de comunicación aumentativa, familias, ingeniería biomédica y óptica. La mirada no demuestra por sí misma intención. No hacer pruebas con menores sin consentimiento y evaluación apropiada. No publicar rostros, información sanitaria, archivos de calibración ni datos identificables. Usar datos sintéticos para pruebas compartidas.
+Busco colaboración de profesionales de comunicación aumentativa, familias, ingeniería biomédica y óptica. La mirada no demuestra por sí misma intención. No hacer pruebas con menores sin consentimiento y evaluación apropiada. No publicar rostros, información sanitaria, archivos de calibración ni datos identificables. Usar datos sintéticos para pruebas compartidas.
 
 ## Componentes
 La [convocatoria de hardware](https://github.com/diosemdam-afk/MiVoz/issues/4) detalla cámaras, conectividad, montura e ingeniería. Se reciben propuestas de préstamo, donación en especie o tiempo técnico. No se solicita dinero mediante una cuenta no habilitada. Coordinar entregas en privado.
