@@ -1,8 +1,8 @@
 # Mi Voz · Una mirada, una voz
 
-Proyecto de comunicación aumentativa mediante seguimiento ocular, nacido en Rosario, Argentina. Buscamos que la posibilidad de comunicarse no dependa del poder adquisitivo de una familia.
+Proyecto de comunicación aumentativa y alternativa mediante seguimiento ocular, creado y desarrollado por Emiliano Dioses en Rosario, Argentina. Está destinado a niños y niñas que necesitan otras formas de comunicarse, independientemente de su diagnóstico. Mi objetivo es que la posibilidad de comunicarse no dependa del poder adquisitivo de una familia.
 
-**Android 0.20** — compilación completada correctamente. El funcionamiento con usuarias reales y la precisión del seguimiento ocular aún requieren evaluación supervisada. No es un producto sanitario validado ni un sustituto de la comunicación asistida existente.
+**Android 0.20** — compilación completada correctamente. El funcionamiento con personas usuarias reales y la precisión del seguimiento ocular aún requieren evaluación supervisada. No es un producto sanitario validado ni un sustituto de la comunicación asistida existente.
 
 ## Conocer el proyecto
 
