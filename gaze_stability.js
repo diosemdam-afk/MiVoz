@@ -6,16 +6,16 @@ const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1];};
 const center=a=>({x:med(a.map(p=>p.x)),y:med(a.map(p=>p.y))});
 const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
 class Cursor{
- constructor(profile='comfort'){this.configure(profile);}
+ constructor(profile='comfort', smooth=null){this.smooth=smooth;this.configure(profile);}
  configure(profile){this.profile=profiles[profile]?profile:'comfort';this.cfg=profiles[this.profile];this.reset();}
- reset(){this.pos=null;this.anchor=null;this.history=[];this.pending=[];this.pendingAt=0;this.last=null;this.goodAt=null;this.rejected=0;}
+ reset(){this.pos=null;this.anchor=null;this.history=[];this.pending=[];this.pendingAt=0;this.last=null;this.goodAt=null;this.rejected=0;this.smooth?.reset();}
  result(t,reliable,ready,reason){return {point:this.pos?{...this.pos}:null,show:!!this.pos&&this.goodAt!==null&&t-this.goodAt<=500,reliable,ready,reason,rejected:this.rejected};}
  step(p,t){
   const c=this.cfg;
   const gap=this.last===null||t<this.last||t-this.last>250;
   const dt=gap?0:Math.min(100,t-this.last);
   this.last=t;
-  if(gap){this.pending=[];this.history=[];this.anchor=null;}
+  if(gap){this.pending=[];this.history=[];this.anchor=null;this.smooth?.reset();}
   if(!valid(p)){this.pending=[];this.history=[];return this.result(t,false,false,'Señal perdida');}
   // A single anomalous sample cannot move the pointer. A sustained new direction can.
   if(!this.anchor||dist(p,this.anchor)>c.jump){
@@ -28,11 +28,12 @@ class Cursor{
   }
   this.goodAt=t;
   const target=this.anchor;
+  const smoothed=this.smooth?.step(target,t)??target;
   if(!this.pos)this.pos={...target};
-  const d=dist(target,this.pos);
+  const d=dist(smoothed,this.pos);
   if(d>c.dead&&dt>0){
-   const step=Math.min(d-c.dead*.45,c.speed*dt/1000,d*(1-Math.exp(-dt/c.tau)));
-   this.pos={x:this.pos.x+(target.x-this.pos.x)*step/d,y:this.pos.y+(target.y-this.pos.y)*step/d};
+   const step=Math.min(d-c.dead*.45,c.speed*dt/1000,this.smooth?d:d*(1-Math.exp(-dt/c.tau)));
+   this.pos={x:this.pos.x+(smoothed.x-this.pos.x)*step/d,y:this.pos.y+(smoothed.y-this.pos.y)*step/d};
   }
   const ready=dist(this.pos,target)<=c.ready&&dist(this.pos,p)<=c.ready&&this.history.length>=3;
   return this.result(t,true,ready,ready?'Fijación estable':'Desplazamiento suave');
